@@ -44,8 +44,11 @@
 .lp-years{gap:4px}
 .lp-years button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;padding:5px 9px 5px 7px;border:1px solid transparent;border-radius:999px;font-variant-numeric:tabular-nums}
 .lp-years button:focus-visible{outline:2px solid var(--color-fg);outline-offset:1px}
-.lp-years button[aria-pressed="true"]{border-color:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
-.lp-years .lp-clear{color:var(--color-fg-muted);text-decoration:underline;padding:5px 7px}
+.lp-years button{color:var(--color-fg-muted)}
+.lp-years button i{opacity:.45}
+.lp-years button[aria-pressed="true"]{border-color:var(--color-border-line);background:var(--color-bg);color:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
+.lp-years button[aria-pressed="true"] i{opacity:1}
+.lp-years .lp-act{color:var(--color-fg);text-decoration:underline;padding:5px 7px}
 .lp-tip .sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .lp-tip.two{column-count:2;column-gap:14px}
 .lp-tip.two div:first-child{column-span:all}
@@ -80,12 +83,12 @@
   </section>
   <section class="lp-card" id="years" data-embeddable>
     <h2>Long Pond, year against year</h2>
-    <p class="lp-sub">Feet (NAVD88) by calendar date. Town readings up to June 27, 2024, then the USGS gauge's daily average. Older years are fainter. Tap a year to highlight it, or several to compare. Lines break where readings are more than three weeks apart.</p>
+    <p class="lp-sub">Feet (NAVD88) by calendar date. Town readings up to June 27, 2024, then the USGS gauge's daily average. It starts with this year, last year and the three other years with the highest levels. Tap a year to show or hide it. Lines break where readings are more than three weeks apart.</p>
     <div class="lp-chart" data-draw="years" data-source="levels town"></div>
   </section>
   <section class="lp-card" id="years-assawompset" data-embeddable>
     <h2>Assawompset Pond, year against year</h2>
-    <p class="lp-sub">Feet (NAVD88) by calendar date. Town readings up to June 27, 2024, then the USGS gauge's daily average. Older years are fainter. Tap a year to highlight it, or several to compare. Lines break where readings are more than three weeks apart.</p>
+    <p class="lp-sub">Feet (NAVD88) by calendar date. Town readings up to June 27, 2024, then the USGS gauge's daily average. It starts with this year, last year and the three other years with the highest levels. Tap a year to show or hide it. Lines break where readings are more than three weeks apart.</p>
     <div class="lp-chart" data-draw="years-a" data-source="levels town"></div>
   </section>
   <details class="lp-notes"><summary>About this data</summary>
@@ -266,30 +269,32 @@ dash.draw('history',el=>{
     if(asw&&q&&q.a!=null){dt.push([q.a,c[1]]);ls.push(`Assawompset, town ${q.a.toFixed(2)} ft`)}
     return{t:p.t,dots:dt,lines:ls}});
 });
-const yearPlot=(tk,gk,name)=>{const picked=new Set();return el=>{
+const yearPlot=(tk,gk,name)=>{let chosen=null;const draw=el=>{
   const all=load(el);if(!all||!all.g.length)return;
   const c=dash.colors,g0=all.g[0].k,on=t=>new Date(Date.UTC(2024,t.getUTCMonth(),t.getUTCDate()));
   const s=[...all.w.filter(r=>r[tk]!=null&&r.k<g0).map(r=>({t:r.t,v:r[tk]})),...all.g.filter(r=>r[gk]!=null).map(r=>({t:r.t,v:r[gk]}))].map(r=>({y:r.t.getUTCFullYear(),t:on(r.t),v:r.v}));
-  const ys=d3.groups(s,r=>r.y).reverse(),n=ys.length;
-  const col=i=>i<3?c[i]:soft(ys[i][0]),fade=i=>i<3?1:n>4?.95-(i-3)/(n-4)*.67:.95,wide=i=>i===0?2.5:i<3?1.9:1.5;
-  const key=d3.select(el).append('div').attr('class','lp-key lp-years').attr('role','group').attr('aria-label','Highlight years');
-  const btn=key.selectAll('button').data(ys.map((q,i)=>[q[0],i])).join('button').attr('type','button');
+  const ys=d3.groups(s,r=>r.y).reverse(),col=i=>i<3?c[i]:soft(ys[i][0]),wide=i=>i===0?2.5:i<3?1.9:1.6;
+  // this year, last year, and the three other years with the highest single level
+  const usual=new Set([...ys.slice(0,2).map(q=>q[0]),...ys.slice(2).map(([y,v])=>[y,d3.max(v,r=>r.v)]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(q=>q[0])]);
+  const shown=chosen||usual,vis=[...ys.entries()].filter(([,q])=>shown.has(q[0]));
+  const old=vis.filter(([i])=>i>=3).map(([i])=>i),step=Math.min(.1,.67/Math.max(1,old.length-1)),fade=i=>i<3?1:.95-old.indexOf(i)*step;
+  const again=(set,focus)=>{chosen=set;draw(el);const b=el.querySelector(`[data-k="${focus}"]`);if(b)b.focus({preventScroll:true})};
+  const key=d3.select(el).append('div').attr('class','lp-key lp-years').attr('role','group').attr('aria-label','Years shown');
+  const btn=key.selectAll('button').data(ys.map((q,i)=>[q[0],i])).join('button').attr('type','button').attr('data-k',d=>d[0]).attr('aria-pressed',d=>String(shown.has(d[0])));
   btn.append('i').style('background',d=>col(d[1]));btn.append('span').text(d=>d[0]);
-  const clear=key.append('button').attr('type','button').attr('class','lp-clear').text('Clear');
-  const f=frame(el,d3.scaleUtc().domain([Date.UTC(2024,0,1),Date.UTC(2024,11,31)]),d3.extent(s,r=>r.v),name+' level by calendar date, one line per year',d3.utcMonths(new Date(Date.UTC(2024,0,1)),new Date(Date.UTC(2024,11,31))),d3.utcFormat('%b'));
-  const g=f.svg.append('g').selectAll('g').data([...ys.entries()].reverse()).join('g');
+  const act=(k,label,set,hide)=>{if(!hide)key.append('button').attr('type','button').attr('class','lp-act').attr('data-k',k).text(label).on('click',()=>again(set,k))};
+  act('all','Show all',new Set(ys.map(q=>q[0])),shown.size===ys.length);act('usual','Reset',null,!chosen);
+  const f=frame(el,d3.scaleUtc().domain([Date.UTC(2024,0,1),Date.UTC(2024,11,31)]),d3.extent(vis.flatMap(([,q])=>q[1]),r=>r.v),`${name} level by calendar date for ${vis.map(([,q])=>q[0]).join(', ')}`,d3.utcMonths(new Date(Date.UTC(2024,0,1)),new Date(Date.UTC(2024,11,31))),d3.utcFormat('%b'));
+  const g=f.svg.append('g').selectAll('g').data([...vis].reverse()).join('g');
   g.each(function([i,[,v]]){let seg=[];const segs=[seg];v.forEach((r,j)=>{if(j&&(r.t-v[j-1].t)/864e5>21){seg=[];segs.push(seg)}seg.push(r)});
     d3.select(this).selectAll('path').data(segs).join('path').attr('d',d3.line().x(r=>f.x(r.t)).y(r=>f.y(r.v))).style('fill','none').style('stroke',col(i)).style('stroke-linejoin','round')});
-  let over=null;
-  const paint=()=>{const hot=new Set(picked);if(over!=null)hot.add(over);
-    g.style('opacity',([i,[y]])=>hot.size?(hot.has(y)?1:.1):fade(i)).style('stroke-width',([i,[y]])=>hot.has(y)?3:wide(i));
-    btn.attr('aria-pressed',d=>String(picked.has(d[0])));clear.style('display',picked.size?null:'none')};
-  btn.on('click',(e,d)=>{over=null;picked.has(d[0])?picked.delete(d[0]):picked.add(d[0]);paint()})
-    .on('pointerenter',(e,d)=>{if(e.pointerType==='mouse'){over=d[0];paint()}}).on('pointerleave',()=>{over=null;paint()});
-  clear.on('click',()=>{picked.clear();over=null;paint()});paint();
+  const paint=(over)=>{const hot=over!=null&&shown.has(over);g.style('opacity',([i,[y]])=>hot?(y===over?1:.15):fade(i)).style('stroke-width',([i,[y]])=>hot&&y===over?3:wide(i))};
+  btn.on('click',(e,d)=>{const n=new Set(shown);if(n.has(d[0])){if(n.size>1)n.delete(d[0])}else n.add(d[0]);again(n,d[0])})
+    .on('pointerenter',(e,d)=>{if(e.pointerType==='mouse')paint(d[0])}).on('pointerleave',()=>paint());
+  paint();
   const near=(v,t)=>{const i=d3.bisector(r=>r.t).center(v,t);return v[i]&&Math.abs(v[i].t-t)<=4*864e5?v[i].v:null};
-  hover(el,f,t=>{const k=d3.utcDay.round(t),h=ys.map(([y,v],i)=>[y,near(v,k),col(i)]).filter(a=>a[1]!=null&&(!picked.size||picked.has(a[0])));return h.length?{t:k,dots:h.map(a=>[a[1],a[2]]),lines:[d3.utcFormat('Around %b %-d')(k),...h.map(a=>[`${a[0]}: ${a[1].toFixed(2)} ft`,a[2]])]}:null});
-}};
+  hover(el,f,t=>{const k=d3.utcDay.round(t),h=vis.map(([i,[y,v]])=>[y,near(v,k),col(i)]).filter(a=>a[1]!=null);return h.length?{t:k,dots:h.map(a=>[a[1],a[2]]),lines:[d3.utcFormat('Around %b %-d')(k),...h.map(a=>[`${a[0]}: ${a[1].toFixed(2)} ft`,a[2]])]}:null});
+};return draw};
 dash.draw('years',yearPlot('l','avg','Long Pond'));
 dash.draw('years-a',yearPlot('a','as','Assawompset Pond'));
 })()</script><script>if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
