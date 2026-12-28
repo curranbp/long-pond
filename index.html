@@ -44,6 +44,12 @@
 .lp-stats>div{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:12px 14px;min-width:0}
 .lp-cur .lp-lab{color:inherit}
 .lp-cur .lp-stage{font-weight:var(--cds-font-weight-medium);margin-top:3px}
+.lp-zoom{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.lp-zoom button{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;height:44px;padding:0 12px;text-align:center;line-height:42px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);color:var(--color-fg)}
+.lp-zoom button.lp-sign{font-size:22px}
+.lp-zoom button:disabled{opacity:.4;cursor:default}
+.lp-zoom button:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+.lp-zoomable{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .lp-seg{flex-wrap:wrap;max-width:100%}
 .lp-years{gap:4px}
 .lp-years button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;padding:5px 9px 5px 7px;border:1px solid transparent;border-radius:999px;font-variant-numeric:tabular-nums}
@@ -56,7 +62,8 @@
 .lp-tip .sw{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
 .lp-tip.two{column-count:2;column-gap:14px}
 .lp-tip.two div:first-child{column-span:all}
-@media(max-width:480px){.lp-seg{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.lp-seg button{padding:9px 6px;text-align:center}}
+.lp-zoom span{min-height:1.5em}
+@media(max-width:480px){.lp-zoom span{flex-basis:100%}.lp-seg{display:grid;grid-template-columns:repeat(3,1fr);width:100%}.lp-seg button{padding:9px 6px;text-align:center}}
 </style></head><body>
 <div class="lp">
   <header>
@@ -78,13 +85,14 @@
   </section>
   <section class="lp-card" id="history" data-embeddable>
     <h2>Full history</h2>
-    <p class="lp-sub">Water surface elevation in feet (NAVD88). Lines are the USGS gauge's daily average, with Long Pond's daily low to high shaded. Dots are readings published by the Town of Lakeville. The 7-day view shows hourly gauge readings.</p>
+    <p class="lp-sub">Water surface elevation in feet (NAVD88). Lines are the USGS gauge's daily average, with Long Pond's daily low to high shaded. Dots are readings published by the Town of Lakeville. The 7-day view shows hourly gauge readings. Pinch or double-tap to zoom in, then drag sideways to move.</p>
     <div class="lp-ctl">
       <span class="lp-seg" role="group" aria-label="Time range"><button type="button" data-days="0" aria-pressed="true">All</button><button type="button" data-days="gauge" aria-pressed="false">Since gauge</button><button type="button" data-days="365" aria-pressed="false">1 year</button><button type="button" data-days="90" aria-pressed="false">90 days</button><button type="button" data-days="30" aria-pressed="false">30 days</button><button type="button" data-days="7" aria-pressed="false">7 days</button></span>
       <label><input type="checkbox" class="lp-asw" checked> Show Assawompset Pond</label>
       <label><input type="checkbox" class="lp-town" checked> Show town readings</label>
     </div>
-    <div class="lp-chart" data-draw="history" data-source="levels town recent"></div>
+    <div class="lp-zoom" role="group" aria-label="Zoom"><button type="button" class="lp-sign lp-zout" aria-label="Zoom out" disabled>−</button><button type="button" class="lp-sign lp-zin" aria-label="Zoom in">+</button><button type="button" class="lp-zreset" disabled>Reset zoom</button><span data-draw="zoomnote" role="status">—</span></div>
+    <div class="lp-chart lp-zoomable" data-draw="history" data-source="levels town recent"></div>
   </section>
   <section class="lp-card" id="years" data-embeddable>
     <h2>Long Pond, year against year</h2>
@@ -219,16 +227,60 @@ let seen=Date.now();document.addEventListener('visibilitychange',()=>{if(documen
 
 
 let days=0,asw=true,town=true;
+// Zoom of the history chart: view is the shown span in ms, null for all of the chosen range
+let view=null,raf=0;const Z={full:[0,1],min:1,f:null,tip:null};
+const fit=(v)=>{const [a,b]=Z.full,n=Math.max(Z.min,v[1]-v[0]);if(n>=(b-a)*.999)return null;let x=v[0]+(v[1]-v[0]-n)/2;x=Math.max(a,Math.min(b-n,x));return [x,x+n]};
+const zoomTo=(v)=>{view=v&&fit(v);if(!raf)raf=requestAnimationFrame(()=>{raf=0;dash.draw('history')})};
+const span=()=>view||Z.full;
+const zoomBy=(k,t)=>{const [a,b]=span(),c=t??(a+b)/2;zoomTo([c-(c-a)/k,c+(b-c)/k])};
+const shownSpan=(full,min)=>{Z.full=full.map(Number);Z.min=Math.min(min,Z.full[1]-Z.full[0]);if(view)view=fit(view);
+  document.querySelectorAll('.lp-zout,.lp-zreset').forEach(b=>{b.disabled=!view});document.querySelectorAll('.lp-zin').forEach(b=>{b.disabled=!!view&&view[1]-view[0]<=Z.min*1.001});dash.draw('zoomnote');
+  return view?view.map(v=>new Date(v)):full};
+dash.draw('zoomnote',el=>{const f=d3.utcFormat('%b %-d, %Y');el.textContent=view?`${f(new Date(view[0]))} to ${f(new Date(view[1]))}`:''});
+document.querySelectorAll('.lp-zin').forEach(b=>b.addEventListener('click',()=>zoomBy(2)));
+document.querySelectorAll('.lp-zout').forEach(b=>b.addEventListener('click',()=>zoomBy(.5)));
+document.querySelectorAll('.lp-zreset').forEach(b=>b.addEventListener('click',()=>zoomTo(null)));
+// Fingers are followed on the chart's box, which outlives each redraw of the drawing inside it
+function gestures(el){
+  if(el.lpZoom)return;el.lpZoom=true;const P=new Map();let hold=null,tap=null,start=null;
+  const px=(e)=>{const r=Z.f.svg.node().getBoundingClientRect();return (e.clientX-r.left)*Z.f.W/r.width};
+  const time=(x)=>{const [a,b]=span(),l=Z.f.m.l,w=Z.f.W-Z.f.m.r-l;return a+(x-l)/w*(b-a)};
+  const grab=()=>{hold=[...P].slice(0,2).map(([id,x])=>[id,time(x)]);hold.v=span()};
+  const move=()=>{const l=Z.f.m.l,w=Z.f.W-Z.f.m.r-l;
+    if(hold.length===2){const [[i,ta],[j,tb]]=hold;let xa=P.get(i),xb=P.get(j);if(Math.abs(xb-xa)<12)return;const k=(tb-ta)/(xb-xa);if(!(k>0))return;zoomTo([ta-(xa-l)*k,ta+(l+w-xa)*k])}
+    else{const [[i,ta]]=hold,k=(hold.v[1]-hold.v[0])/w,x=P.get(i);zoomTo([ta-(x-l)*k,ta-(x-l)*k+hold.v[1]-hold.v[0]])}};
+  el.addEventListener('pointerdown',e=>{if(!Z.f||!Z.f.svg.node().contains(e.target)||(e.pointerType==='mouse'&&e.button))return;
+    try{el.setPointerCapture(e.pointerId)}catch{}
+    P.set(e.pointerId,px(e));if(P.size===1)start={x:px(e),y:e.clientY,t:e.timeStamp,moved:false};else{start.moved=true;Z.tip&&Z.tip.off()}
+    if(P.size<=2)grab();if(P.size===1&&!view)Z.tip&&Z.tip.at(px(e))});
+  el.addEventListener('pointermove',e=>{if(!Z.f)return;
+    if(!P.has(e.pointerId)){if(e.pointerType==='mouse'&&Z.f.svg.node().contains(e.target))Z.tip&&Z.tip.at(px(e));return}
+    P.set(e.pointerId,px(e));if(Math.hypot(px(e)-start.x,e.clientY-start.y)>8)start.moved=true;
+    if(P.size>=2)move();else if(view&&start.moved){Z.tip&&Z.tip.off();move()}else if(!view)Z.tip&&Z.tip.at(px(e))});
+  const up=(e)=>{if(!P.has(e.pointerId))return;const x=px(e),one=P.size===1;P.delete(e.pointerId);
+    if(P.size){grab();return}
+    if(e.type==='pointercancel'){Z.tip&&Z.tip.off();return}
+    if(one&&!start.moved&&e.timeStamp-start.t<350){if(tap&&e.timeStamp-tap.t<350&&Math.abs(tap.x-x)<30){tap=null;zoomBy(2.5,time(x));return}
+      tap={t:e.timeStamp,x};Z.tip&&Z.tip.at(x)}else tap=null};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  el.addEventListener('pointerleave',()=>{if(!P.size)Z.tip&&Z.tip.off()});
+  // keep the phone from zooming or scrolling the page while two fingers are on the chart
+  const two=(e)=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()};
+  el.addEventListener('touchstart',two,{passive:false});el.addEventListener('touchmove',two,{passive:false});
+  el.addEventListener('gesturestart',e=>e.preventDefault());
+  el.addEventListener('wheel',e=>{if(!e.ctrlKey||!Z.f)return;e.preventDefault();zoomBy(Math.exp(-e.deltaY*.01),time(px(e)))},{passive:false});
+}
 const segs=document.querySelectorAll('.lp-seg button');
-segs.forEach(b=>b.addEventListener('click',()=>{days=b.dataset.days==='gauge'?'gauge':+b.dataset.days;segs.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelectorAll('.lp-town').forEach(x=>{x.disabled=days===7});dash.draw('history')}));
+segs.forEach(b=>b.addEventListener('click',()=>{view=null;days=b.dataset.days==='gauge'?'gauge':+b.dataset.days;segs.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelectorAll('.lp-town').forEach(x=>{x.disabled=days===7});dash.draw('history')}));
 document.querySelectorAll('.lp-asw').forEach(c=>c.addEventListener('change',()=>{asw=c.checked;dash.draw('history')}));
 document.querySelectorAll('.lp-town').forEach(c=>c.addEventListener('change',()=>{town=c.checked;dash.draw('history')}));
 
+let kept=null;
 const load=(el)=>{const g=dash.data('levels'),t=dash.data('town');el.replaceChildren();
   if(g.status==='error'||t.status==='error')el.textContent='The level data could not be loaded.';
-  if(g.status!=='ok'||t.status!=='ok'||!g.data)return null;const num=(v)=>v==null||v===''?null:+v;
-  return {g:g.data.map(r=>({k:r.date,t:parse(r.date),avg:num(r.long_pond_avg_ft),lo:num(r.long_pond_low_ft),hi:num(r.long_pond_high_ft),as:num(r.assawompset_avg_ft)})),
-    w:t.data.map(r=>({k:r.date,t:parse(r.date),l:num(r.long_pond_ft),a:num(r.assawompset_ft)}))}};
+  if(g.status!=='ok'||t.status!=='ok'||!g.data)return null;if(kept&&kept.a===g.data&&kept.b===t.data)return kept.v;const num=(v)=>v==null||v===''?null:+v;
+  const v={g:g.data.map(r=>({k:r.date,t:parse(r.date),avg:num(r.long_pond_avg_ft),lo:num(r.long_pond_low_ft),hi:num(r.long_pond_high_ft),as:num(r.assawompset_avg_ft)})),
+    w:t.data.map(r=>({k:r.date,t:parse(r.date),l:num(r.long_pond_ft),a:num(r.assawompset_ft)}))};kept={a:g.data,b:t.data,v};return v};
 const legend=(el,items)=>{const k=d3.select(el).append('div').attr('class','lp-key');items.forEach(([n,c,dot])=>{const s=k.append('span');s.append('i').attr('class',dot?'dot':null).style('background',c);s.append('span').text(n)})};
 function frame(el,x0,ext,label,ticks,fmt){
   const W=Math.max(260,el.clientWidth),H=360,m={t:10,r:14,b:28,l:46};
@@ -236,61 +288,66 @@ function frame(el,x0,ext,label,ticks,fmt){
   const x=x0.range([m.l,W-m.r]),y=d3.scaleLinear().domain(ext).nice(6).range([H-m.b,m.t]);
   y.ticks(6).forEach(v=>{svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(v)).attr('y2',y(v)).style('stroke','var(--cds-chart-grid)');
     svg.append('text').attr('x',m.l-8).attr('y',y(v)).attr('dy','.32em').attr('text-anchor','end').text(v.toFixed(1))});
-  const n=Math.max(2,Math.floor(W/95));
-  (ticks||x.ticks(n)).forEach((t,i,a)=>{if(ticks&&i%Math.ceil(a.length/n))return;const p=x(t);
-    svg.append('text').attr('x',p).attr('y',H-8).attr('text-anchor',p<m.l+20?'start':p>W-m.r-26?'end':'middle').text(fmt(t))});
-  return {W,H,m,svg,x,y};
+  const n=Math.max(2,Math.floor(W/95));let said='',edge=-1e9;
+  (ticks||x.ticks(n)).forEach((t,i,a)=>{if(ticks&&i%Math.ceil(a.length/n))return;const s=fmt(t),p=x(t);if(s===said)return;const half=s.length*3.7,side=p<m.l+20?1:p>W-m.r-26?-1:0,from=p+(side-1)*half;if(from<edge)return;said=s;edge=from+2*half+10;
+    svg.append('text').attr('x',p).attr('y',H-8).attr('text-anchor',p<m.l+20?'start':p>W-m.r-26?'end':'middle')  .text(s)});
+  const id='lpc'+(frame.n=(frame.n||0)+1);svg.append('clipPath').attr('id',id).append('rect').attr('x',m.l-4).attr('y',0).attr('width',W-m.l-m.r+9).attr('height',H-m.b+4);
+  return {W,H,m,svg,x,y,plot:svg.append('g').attr('clip-path',`url(#${id})`)};
 }
 // 2010 on: fixed soft colour per year, neighbours far apart on the wheel
 const soft=(y)=>{const k=((y-2010)%14+14)%14;return `oklch(${k%2?.76:.66} .1 ${Math.round((k*5%14)*360/14+20)})`};
-function hover(el,f,pick){
+function hover(el,f,pick,manual){
   const g=f.svg.append('g').style('display','none');
   const ln=g.append('line').attr('y1',f.m.t).attr('y2',f.H-f.m.b).style('stroke','var(--cds-chart-reference)');
   const tip=d3.select(el).append('div').attr('class','lp-tip').style('display','none');
   const off=()=>{g.style('display','none');tip.style('display','none')};
-  f.svg.on('pointermove pointerdown',e=>{const px=Math.max(f.m.l,Math.min(f.W-f.m.r,d3.pointer(e)[0]));const r=pick(f.x.invert(px));if(!r)return off();
+  const at=(x)=>{const px=Math.max(f.m.l,Math.min(f.W-f.m.r,x));const r=pick(f.x.invert(px));if(!r)return off();
     const X=f.x(r.t);g.style('display',null);ln.attr('x1',X).attr('x2',X);
     g.selectAll('circle').data(r.dots).join('circle').attr('r',3.5).attr('cx',X).attr('cy',d=>f.y(d[0])).style('fill',d=>d[1]);
     tip.style('display',null).selectAll('div').data(r.lines).join('div').each(function(d){this.replaceChildren();if(Array.isArray(d)){const w=document.createElement('span');w.className='sw';w.style.background=d[1];this.append(w,d[0])}else this.textContent=d});tip.classed('two',r.lines.length>9);
-    tip.style('top',(f.svg.node().getBoundingClientRect().top-el.getBoundingClientRect().top+8)+'px');const w=tip.node().offsetWidth;tip.style('left',(X+12+w>f.W?Math.max(0,X-w-12):X+12)+'px')}).on('pointerleave',off);
+    tip.style('top',(f.svg.node().getBoundingClientRect().top-el.getBoundingClientRect().top+8)+'px');const w=tip.node().offsetWidth;tip.style('left',(X+12+w>f.W?Math.max(0,X-w-12):X+12)+'px')};
+  if(!manual)f.svg.on('pointermove pointerdown',e=>at(d3.pointer(e)[0])).on('pointerleave',off);
+  return {at,off};
 }
 function week(el){
   const c=dash.colors,g=dash.data('recent'),pt=d3.utcParse('%Y-%m-%dT%H:%M');
   const all=((g.status==='ok'&&g.data)||[]).map(r=>({t:pt(r.time_local),l:r.long_pond_ft?+r.long_pond_ft:null,a:r.assawompset_ft?+r.assawompset_ft:null}));
   if(!all.length){el.textContent='No hourly readings yet. Get the most recent data to fill this view.';return}
-  const end=all[all.length-1].t,start=d3.utcDay.offset(end,-7),d=all.filter(r=>r.t>=start);
+  const last=all[all.length-1].t,[start,end]=shownSpan([d3.utcDay.offset(last,-7),last],12*36e5),pad=36e5,d=all.filter(r=>r.t>=+start-pad&&r.t<=+end+pad),close=end-start<3*864e5;
   const ext=d3.extent(d.flatMap(r=>[r.l,asw?r.a:null]).filter(v=>v!=null));
   legend(el,[['Long Pond gauge',c[0]],...(asw?[['Assawompset gauge',c[1]]]:[])]);
-  const f=frame(el,d3.scaleUtc().domain([start,end]),ext,`Hourly pond levels over seven days, from ${ext[0].toFixed(2)} to ${ext[1].toFixed(2)} feet`,d3.utcDays(d3.utcDay.ceil(start),end),d3.utcFormat('%b %-d'));
+  const f=frame(el,d3.scaleUtc().domain([start,end]),ext,`Hourly pond levels, from ${ext[0].toFixed(2)} to ${ext[1].toFixed(2)} feet`,close?null:d3.utcDays(d3.utcDay.ceil(start),end),t=>d3.utcFormat(close&&t.getUTCHours()?'%-I %p':'%b %-d')(t));
   const line=(key,col)=>{const v=d.filter(r=>r[key]!=null);if(!v.length)return;let seg=[];const segs=[seg];v.forEach((r,j)=>{if(j&&r.t-v[j-1].t>6*36e5){seg=[];segs.push(seg)}seg.push(r)});
-    segs.forEach(q=>f.svg.append('path').attr('d',d3.line().x(r=>f.x(r.t)).y(r=>f.y(r[key]))(q)).style('fill','none').style('stroke',col).style('stroke-width',2.25));
-    const z=v[v.length-1];f.svg.append('circle').attr('cx',f.x(z.t)).attr('cy',f.y(z[key])).attr('r',4).style('fill',col)};
+    segs.forEach(q=>f.plot.append('path').attr('d',d3.line().x(r=>f.x(r.t)).y(r=>f.y(r[key]))(q)).style('fill','none').style('stroke',col).style('stroke-width',2.25));
+    const z=v[v.length-1];if(z.t<=end)f.plot.append('circle').attr('cx',f.x(z.t)).attr('cy',f.y(z[key])).attr('r',4).style('fill',col)};
   if(asw)line('a',c[1]);line('l',c[0]);
   const bis=d3.bisector(r=>r.t).center,df=d3.utcFormat('%a, %b %-d, %-I %p');
-  hover(el,f,t=>{const r=d[bis(d,t)],dt=[],ls=[df(r.t)];if(r.l!=null){dt.push([r.l,c[0]]);ls.push([`Long Pond ${r.l.toFixed(2)} ft`,c[0]])}if(asw&&r.a!=null){dt.push([r.a,c[1]]);ls.push([`Assawompset ${r.a.toFixed(2)} ft`,c[1]])}return{t:r.t,dots:dt,lines:ls}});
+  Z.f=f;Z.tip=hover(el,f,t=>{const r=d[bis(d,t)],dt=[],ls=[df(r.t)];if(r.l!=null){dt.push([r.l,c[0]]);ls.push([`Long Pond ${r.l.toFixed(2)} ft`,c[0]])}if(asw&&r.a!=null){dt.push([r.a,c[1]]);ls.push([`Assawompset ${r.a.toFixed(2)} ft`,c[1]])}return{t:r.t,dots:dt,lines:ls}},true);
 }
 dash.draw('history',el=>{
   const all=load(el);if(!all||!all.g.length)return;
-  if(days===7){week(el);return}
-  const c=dash.colors,end=all.g[all.g.length-1].t;
-  const start=days==='gauge'?all.g[0].t:days?d3.utcDay.offset(end,-days):d3.min([all.g[0].t,...(town?all.w.filter(r=>asw||r.l!=null).map(r=>r.t):[])]);
-  const d=all.g.filter(r=>r.t>=start),w=town?all.w.filter(r=>r.t>=start&&(r.l!=null||(asw&&r.a!=null))):[];
-  const vs=[];d.forEach(r=>{if(r.lo!=null)vs.push(r.lo,r.hi);if(asw&&r.as!=null)vs.push(r.as)});w.forEach(r=>{if(r.l!=null)vs.push(r.l);if(asw&&r.a!=null)vs.push(r.a)});const ext=d3.extent(vs);
+  gestures(el);if(days===7){week(el);return}
+  const c=dash.colors,last=all.g[all.g.length-1].t;
+  const from0=days==='gauge'?all.g[0].t:days?d3.utcDay.offset(last,-days):d3.min([all.g[0].t,...(town?all.w.filter(r=>asw||r.l!=null).map(r=>r.t):[])]);
+  const [start,end]=shownSpan([from0,last],5*864e5),inside=(r)=>r.t>=start&&r.t<=end,len=end-start;
+  // one gauge day beyond each edge, so lines run off the sides
+  const d=all.g.filter(r=>r.t>=+start-864e5&&r.t<=+end+864e5),w=town?all.w.filter(r=>inside(r)&&(r.l!=null||(asw&&r.a!=null))):[];
+  const vs=[];d.forEach(r=>{if(r.lo!=null)vs.push(r.lo,r.hi);if(asw&&r.as!=null)vs.push(r.as)});w.forEach(r=>{if(r.l!=null)vs.push(r.l);if(asw&&r.a!=null)vs.push(r.a)});if(!vs.length)vs.push(52,54);const ext=d3.extent(vs);
   legend(el,[['Long Pond gauge',c[0]],...(town?[['Long Pond, town',c[0],1]]:[]),...(asw?[['Assawompset gauge',c[1]],...(town?[['Assawompset, town',c[1],1]]:[])]:[])]);
-  const f=frame(el,d3.scaleUtc().domain([start,end]),ext,`Pond levels from ${ext[0].toFixed(2)} to ${ext[1].toFixed(2)} feet`,null,d3.utcFormat(days===0?'%Y':typeof days==='number'&&days<=90?'%b %-d':'%b %Y'));
-  const r0=days===0?1.3:2.6,dots=(key,col)=>f.svg.append('g').selectAll('circle').data(w.filter(r=>r[key]!=null)).join('circle').attr('cx',r=>f.x(r.t)).attr('cy',r=>f.y(r[key])).attr('r',r0).style('fill',col).style('opacity',.6);
-  const line=(key,col,wd)=>f.svg.append('path').attr('d',d3.line().defined(r=>r[key]!=null).x(r=>f.x(r.t)).y(r=>f.y(r[key]))(d)).style('fill','none').style('stroke',col).style('stroke-width',wd);
+  const f=frame(el,d3.scaleUtc().domain([start,end]),ext,`Pond levels from ${ext[0].toFixed(2)} to ${ext[1].toFixed(2)} feet`,null,d3.utcFormat(len>4*365*864e5?'%Y':len<=130*864e5?'%b %-d':'%b %Y'));
+  const r0=len>6*365*864e5?1.3:len>2*365*864e5?1.9:2.8,dots=(key,col)=>f.plot.append('path').attr('d',w.filter(r=>r[key]!=null).map(r=>`M${f.x(r.t).toFixed(1)} ${f.y(r[key]).toFixed(1)}h0`).join('')).style('fill','none').style('stroke',col).style('stroke-width',r0*2).style('stroke-linecap','round').style('opacity',.6);
+  const line=(key,col,wd)=>f.plot.append('path').attr('d',d3.line().defined(r=>r[key]!=null).x(r=>f.x(r.t)).y(r=>f.y(r[key]))(d)).style('fill','none').style('stroke',col).style('stroke-width',wd);
   if(asw){dots('a',c[1]);line('as',c[1],1.75)}
-  f.svg.append('path').attr('d',d3.area().defined(r=>r.lo!=null).x(r=>f.x(r.t)).y0(r=>f.y(r.lo)).y1(r=>f.y(r.hi))(d)).style('fill',c[0]).style('opacity',.22);
+  f.plot.append('path').attr('d',d3.area().defined(r=>r.lo!=null).x(r=>f.x(r.t)).y0(r=>f.y(r.lo)).y1(r=>f.y(r.hi))(d)).style('fill',c[0]).style('opacity',.22);
   dots('l',c[0]);line('avg',c[0],2);
   const gm=new Map(d.map(r=>[r.k,r])),wm=new Map(w.map(r=>[r.k,r]));
-  const pts=[...new Set([...gm.keys(),...wm.keys()])].sort().map(k=>({k,t:parse(k)})),bis=d3.bisector(r=>r.t).center,df=d3.utcFormat('%a, %b %-d, %Y');
-  hover(el,f,t=>{const p=pts[bis(pts,t)],r=gm.get(p.k),q=wm.get(p.k),dt=[],ls=[df(p.t)];
+  const pts=[...new Set([...gm.keys(),...wm.keys()])].sort().map(k=>({k,t:parse(k)})).filter(inside),bis=d3.bisector(r=>r.t).center,df=d3.utcFormat('%a, %b %-d, %Y');
+  Z.f=f;Z.tip=hover(el,f,t=>{const p=pts[bis(pts,t)];if(!p)return null;const r=gm.get(p.k),q=wm.get(p.k),dt=[],ls=[df(p.t)];
     if(r&&r.avg!=null){dt.push([r.avg,c[0]]);ls.push(`Long Pond gauge ${r.avg.toFixed(2)} ft (${r.lo.toFixed(2)} to ${r.hi.toFixed(2)})`)}
     if(q&&q.l!=null){dt.push([q.l,c[0]]);ls.push(`Long Pond, town ${q.l.toFixed(2)} ft`)}
     if(asw&&r&&r.as!=null){dt.push([r.as,c[1]]);ls.push(`Assawompset gauge ${r.as.toFixed(2)} ft`)}
     if(asw&&q&&q.a!=null){dt.push([q.a,c[1]]);ls.push(`Assawompset, town ${q.a.toFixed(2)} ft`)}
-    return{t:p.t,dots:dt,lines:ls}});
+    return{t:p.t,dots:dt,lines:ls}},true);
 });
 const yearPlot=(tk,gk,name)=>{let chosen=null;const draw=el=>{
   const all=load(el);if(!all||!all.g.length)return;
