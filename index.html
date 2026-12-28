@@ -42,7 +42,8 @@
 .lp-lede+.lp-lede{margin-top:10px}
 .lp-stats{gap:var(--cds-gap-md)}
 .lp-stats>div{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:12px 14px;min-width:0}
-.lp-cur .lp-lab{color:var(--color-fg)}
+.lp-cur .lp-lab{color:inherit}
+.lp-cur .lp-stage{font-weight:var(--cds-font-weight-medium);margin-top:3px}
 .lp-seg{flex-wrap:wrap;max-width:100%}
 .lp-years{gap:4px}
 .lp-years button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;padding:5px 9px 5px 7px;border:1px solid transparent;border-radius:999px;font-variant-numeric:tabular-nums}
@@ -70,7 +71,7 @@
     <p class="lp-msg" data-draw="msg" role="status">—</p>
   </section>
   <section class="lp-stats" id="stats">
-    <div class="lp-cur" id="current"><div class="lp-lab">Current level</div><div class="lp-num"><span data-draw="cur" data-source="reads" data-field="level_ft" data-where="reading=latest">—</span> ft</div><div class="lp-lab"><span data-draw="gap" data-source="from_avg">—</span> ft <span data-draw="side">—</span> average</div></div>
+    <div class="lp-cur" id="current"><div class="lp-lab">Current level</div><div class="lp-num"><span data-draw="cur" data-source="reads" data-field="level_ft" data-where="reading=latest">—</span> ft</div><div class="lp-lab"><span data-draw="gap" data-source="from_avg">—</span> ft <span data-draw="side">—</span> average</div><div class="lp-lab lp-stage" data-draw="stage"></div></div>
     <div><div class="lp-lab">Gauge high since June 2024</div><div class="lp-num"><span data-draw="hi" data-source="reads" data-field="level_ft" data-where="reading=highest">—</span> ft</div><div class="lp-lab" data-draw="hiw">—</div></div>
     <div><div class="lp-lab">Gauge low since June 2024</div><div class="lp-num"><span data-draw="lo" data-source="reads" data-field="level_ft" data-where="reading=lowest">—</span> ft</div><div class="lp-lab" data-draw="low">—</div></div>
     <div><div class="lp-lab">Gauge average, all days</div><div class="lp-num"><span data-draw="avg" data-source="overall_avg">—</span> ft</div><div class="lp-lab">June 2024 to now</div></div>
@@ -100,6 +101,7 @@
     <p>Town readings: 186 monthly files on the <a href="https://www.lakevillema.org/639/Assawompset-Pond-Levels" target="_blank" rel="noopener">Town of Lakeville site</a>, supplied by Taunton's water department. Assawompset starts in August 2010 and Long Pond in January 2014. They are shown as published, not adjusted to the gauge.</p>
     <p>Assawompset readings before 2014 used an older reference elevation, so 1.18 ft was subtracted, the correction USGS uses. The town's files show the switch on January 1, 2014.</p>
     <p>Sixty-two files from 2014 to 2019 are scans that were read by software and checked against each file's printed high, low and average where it had them. A few small misreadings may remain. Eleven readings that were clearly typing errors, or did not fit the days around them, were corrected or left out. The town posted a copy of another month for July 2013, November 2017, July 2021 (Assawompset only) and July 2024, so those are left out. Several other months were never posted.</p>
+    <p>The current level tile is green above average and red-tinted below it. It turns orange at 54.5 ft, a mark chosen for this page because Long Pond is that high only about one day in 100, and solid red at FEMA's 10-year flood level, 55.6 ft. FEMA's other modeled levels for Long Pond are 56.9 ft (50-year), 57.2 ft (100-year) and 57.8 ft (500-year), as listed in a <a href="https://srpedd.s3.amazonaws.com/wp-content/uploads/2022/08/03174302/APC-NEMASKET-MCA-PLAN-APPENDIX-A-WHITE-PAPERS-072222.pdf" target="_blank" rel="noopener">2022 regional watershed report</a>. This is not an official flood warning, and water can reach low ground before any of these levels.</p>
     <p>Elevations are heights above a national reference, not water depth. Wind can tilt a pond for a few hours, so the level at your shore may differ slightly.</p>
   </details>
 </div>
@@ -145,13 +147,20 @@ put('latest',()=>val('latest')?.level_ft);put('hi',()=>val('highest')?.level_ft)
 put('when',()=>when('latest'));put('hiw',()=>when('highest'));put('low',()=>when('lowest'));
 const calc=(id)=>{const g=dash.data(id);return g.status==='ok'&&g.data!=null?g.data.toFixed(2):'—'};
 put('gap',()=>calc('from_avg'));
-// how far the current level is from average, 0 to 1 of the way to the gauge's record high or low; positive is above
-const lean=()=>{const g=dash.data('overall_avg'),n=val('latest'),h=val('highest'),l=val('lowest');if(g.status!=='ok'||g.data==null||!n||!h||!l)return null;
-  const d=+n.level_ft-g.data,span=d>=0?+h.level_ft-g.data:g.data-l.level_ft;return span>0?Math.max(-1,Math.min(1,d/span)):0};
-put('side',()=>{const x=lean();return x==null?'—':x<0?'below':'above'});
-dash.draw('cur',el=>{el.textContent=val('latest')?.level_ft??'—';const x=lean();
-  document.querySelectorAll('.lp-cur').forEach(b=>{const hue=x<0?'#D64533':'#239B56',p=Math.round(8+Math.abs(x||0)*47);
-    b.style.background=x?`color-mix(in oklab, ${hue} ${p}%, var(--color-panel))`:'';b.style.borderColor=x?`color-mix(in oklab, ${hue} ${p+20}%, var(--color-border-line))`:''})});
+// Long Pond levels in feet NAVD88. HIGH is this page's own mark (about 1 day in 100 reaches it); FLOOD is FEMA's modelled levels.
+const HIGH=54.5,FLOOD=[[57.8,'500-year'],[57.2,'100-year'],[56.9,'50-year'],[55.6,'10-year']];
+const now=()=>{const g=dash.data('overall_avg'),n=val('latest'),l=val('lowest');return g.status!=='ok'||g.data==null||!n||!l?null:{v:+n.level_ft,avg:g.data,low:+l.level_ft}};
+const mix=(a,p,b)=>`color-mix(in oklab, ${a} ${Math.round(p)}%, ${b})`,clamp=(x)=>Math.max(0,Math.min(1,x));
+const look=(x)=>{if(!x)return ['','',''];
+  if(x.v>=FLOOD[3][0])return ['#A91B16','#7F0F0B','#fff'];
+  if(x.v>=HIGH){const p=30+70*clamp((x.v-HIGH)/(FLOOD[3][0]-HIGH));return [mix('#F08A1D',p,'#FFE9CF'),'#C96A0A','#2A1600']}
+  const up=x.v>=x.avg,hue=up?'#239B56':'#D64533',t=clamp(up?(x.v-x.avg)/(HIGH-x.avg):(x.avg-x.v)/(x.avg-x.low)),p=8+47*t;
+  return [mix(hue,p,'var(--color-panel)'),mix(hue,p+20,'var(--color-border-line)'),'']};
+put('side',()=>{const x=now();return !x?'—':x.v<x.avg?'below':'above'});
+dash.draw('stage',el=>{const x=now();if(!x||x.v<HIGH){el.textContent='';return}
+  const hit=FLOOD.find(f=>x.v>=f[0]);el.textContent=hit?`Flood level: at or above FEMA's ${hit[1]} level (${hit[0].toFixed(1)} ft)`:`High water: ${(FLOOD[3][0]-x.v).toFixed(2)} ft below FEMA's 10-year flood level (${FLOOD[3][0].toFixed(1)} ft)`});
+dash.draw('cur',el=>{el.textContent=val('latest')?.level_ft??'—';const [bg,line,ink]=look(now());
+  document.querySelectorAll('.lp-cur').forEach(b=>{b.style.background=bg;b.style.borderColor=line;b.style.color=ink})});
 put('avg',()=>calc('overall_avg'));put('wk',()=>calc('week_change'));put('tpk',()=>calc('town_peak'));put('off',()=>calc('town_gap'));
 put('tpd',()=>{const t=dash.data('town'),p=dash.data('town_peak');if(t.status!=='ok'||p.status!=='ok')return '—';const r=t.data.find(r=>r.date<'2024-06-28'&&+r.long_pond_ft===p.data);return r?d3.utcFormat('%B %-d, %Y')(parse(r.date)):'—'});
 put('dir',()=>{const g=dash.data('levels');if(g.status!=='ok'||!g.data||g.data.length<9)return '—';const a=g.data;return +a[a.length-2].long_pond_avg_ft>=+a[a.length-9].long_pond_avg_ft?'higher':'lower'});
