@@ -8,6 +8,8 @@ A single-page app showing water levels for Long Pond and Assawompset Pond (Freet
 2. Open the Pages address in Safari on the iPhone.
 3. Share > Add to Home Screen.
 
+On Android, open the address in Chrome, then menu > Add to Home screen > Install.
+
 ## Data
 
 - USGS gauges 414945070560301 (Long Pond) and 415026070563603 (Assawompset), from June 28, 2024. Long Pond readings are provisional.
