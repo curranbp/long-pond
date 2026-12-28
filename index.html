@@ -40,6 +40,9 @@
 .lp-msg{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin:10px 0 0;min-height:1.4em}
 .lp-key i.dot{width:7px;height:7px;border-radius:50%}
 .lp-lede+.lp-lede{margin-top:10px}
+.lp-stats{gap:var(--cds-gap-md)}
+.lp-stats>div{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:12px 14px;min-width:0}
+.lp-cur .lp-lab{color:var(--color-fg)}
 .lp-seg{flex-wrap:wrap;max-width:100%}
 .lp-years{gap:4px}
 .lp-years button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;padding:5px 9px 5px 7px;border:1px solid transparent;border-radius:999px;font-variant-numeric:tabular-nums}
@@ -67,6 +70,7 @@
     <p class="lp-msg" data-draw="msg" role="status">—</p>
   </section>
   <section class="lp-stats" id="stats">
+    <div class="lp-cur" id="current"><div class="lp-lab">Current level</div><div class="lp-num"><span data-draw="cur" data-source="reads" data-field="level_ft" data-where="reading=latest">—</span> ft</div><div class="lp-lab"><span data-draw="gap" data-source="from_avg">—</span> ft <span data-draw="side">—</span> average</div></div>
     <div><div class="lp-lab">Gauge high since June 2024</div><div class="lp-num"><span data-draw="hi" data-source="reads" data-field="level_ft" data-where="reading=highest">—</span> ft</div><div class="lp-lab" data-draw="hiw">—</div></div>
     <div><div class="lp-lab">Gauge low since June 2024</div><div class="lp-num"><span data-draw="lo" data-source="reads" data-field="level_ft" data-where="reading=lowest">—</span> ft</div><div class="lp-lab" data-draw="low">—</div></div>
     <div><div class="lp-lab">Gauge average, all days</div><div class="lp-num"><span data-draw="avg" data-source="overall_avg">—</span> ft</div><div class="lp-lab">June 2024 to now</div></div>
@@ -124,6 +128,8 @@ dash.calc('recent',{inputs:['pull'],title:'Hourly readings, last eight days',des
   fn:(pull)=>String((pull[0]&&pull[0].recent)||'').split(';').filter(Boolean).map(x=>{const [time_local,l,a]=x.split(',');return {time_local,long_pond_ft:l||null,assawompset_ft:a||null}})});
 dash.calc('overall_avg',{inputs:['levels'],title:'Average Long Pond gauge level',description:'Mean of the daily averages, in feet',
   fn:(levels)=>{const d=levels.filter(r=>r.long_pond_avg_ft);return d.length?Math.round(d.reduce((s,r)=>s+Number(r.long_pond_avg_ft),0)/d.length*100)/100:null}});
+dash.calc('from_avg',{inputs:['reads','overall_avg'],title:'Current level against average',description:'Latest Long Pond reading against the average of all gauge days, in feet, sign dropped',
+  fn:(reads,overall_avg)=>{const r=reads.find(r=>r.reading==='latest');return r&&overall_avg!=null?Math.round(Math.abs(Number(r.level_ft)-overall_avg)*100)/100:null}});
 dash.calc('week_change',{inputs:['levels'],title:'Seven-day change',description:"Last full day's average against seven days earlier, in feet, sign dropped",
   fn:(levels)=>levels.length>8?Math.round(Math.abs(levels[levels.length-2].long_pond_avg_ft-levels[levels.length-9].long_pond_avg_ft)*100)/100:null});
 dash.calc('town_peak',{inputs:['town'],title:'Highest town reading before the gauge',description:'Highest Long Pond reading in the town files before June 28, 2024, in feet',
@@ -138,6 +144,14 @@ const put=(n,f)=>dash.draw(n,el=>{el.textContent=f()??'—'});
 put('latest',()=>val('latest')?.level_ft);put('hi',()=>val('highest')?.level_ft);put('lo',()=>val('lowest')?.level_ft);
 put('when',()=>when('latest'));put('hiw',()=>when('highest'));put('low',()=>when('lowest'));
 const calc=(id)=>{const g=dash.data(id);return g.status==='ok'&&g.data!=null?g.data.toFixed(2):'—'};
+put('gap',()=>calc('from_avg'));
+// how far the current level is from average, 0 to 1 of the way to the gauge's record high or low; positive is above
+const lean=()=>{const g=dash.data('overall_avg'),n=val('latest'),h=val('highest'),l=val('lowest');if(g.status!=='ok'||g.data==null||!n||!h||!l)return null;
+  const d=+n.level_ft-g.data,span=d>=0?+h.level_ft-g.data:g.data-l.level_ft;return span>0?Math.max(-1,Math.min(1,d/span)):0};
+put('side',()=>{const x=lean();return x==null?'—':x<0?'below':'above'});
+dash.draw('cur',el=>{el.textContent=val('latest')?.level_ft??'—';const x=lean();
+  document.querySelectorAll('.lp-cur').forEach(b=>{const hue=x<0?'#D64533':'#239B56',p=Math.round(8+Math.abs(x||0)*47);
+    b.style.background=x?`color-mix(in oklab, ${hue} ${p}%, var(--color-panel))`:'';b.style.borderColor=x?`color-mix(in oklab, ${hue} ${p+20}%, var(--color-border-line))`:''})});
 put('avg',()=>calc('overall_avg'));put('wk',()=>calc('week_change'));put('tpk',()=>calc('town_peak'));put('off',()=>calc('town_gap'));
 put('tpd',()=>{const t=dash.data('town'),p=dash.data('town_peak');if(t.status!=='ok'||p.status!=='ok')return '—';const r=t.data.find(r=>r.date<'2024-06-28'&&+r.long_pond_ft===p.data);return r?d3.utcFormat('%B %-d, %Y')(parse(r.date)):'—'});
 put('dir',()=>{const g=dash.data('levels');if(g.status!=='ok'||!g.data||g.data.length<9)return '—';const a=g.data;return +a[a.length-2].long_pond_avg_ft>=+a[a.length-9].long_pond_avg_ft?'higher':'lower'});
