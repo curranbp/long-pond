@@ -73,6 +73,11 @@
     <p class="lp-sub">Feet (NAVD88) by calendar date. Town readings up to June 27, 2024, then the USGS gauge's daily average. Older years are gray; lines break where readings are more than three weeks apart.</p>
     <div class="lp-chart" data-draw="years" data-source="levels town"></div>
   </section>
+  <section class="lp-card" id="years-assawompset" data-embeddable>
+    <h2>Assawompset Pond, year against year</h2>
+    <p class="lp-sub">Feet (NAVD88) by calendar date. Town readings up to June 27, 2024, then the USGS gauge's daily average. Older years are gray; lines break where readings are more than three weeks apart.</p>
+    <div class="lp-chart" data-draw="years-a" data-source="levels town"></div>
+  </section>
   <details class="lp-notes"><summary>About this data</summary>
     <p>USGS gauges: Long Pond at Parkhurst Drive (414945070560301) and the Assawompset Pond pumphouse (415026070563603), every 10 minutes since June 28, 2024. Long Pond's readings are provisional and may be revised. Current data: <a href="https://waterdata.usgs.gov/monitoring-location/USGS-414945070560301/" target="_blank" rel="noopener">USGS gauge page</a>.</p>
     <p>Town readings: 186 monthly files on the <a href="https://www.lakevillema.org/639/Assawompset-Pond-Levels" target="_blank" rel="noopener">Town of Lakeville site</a>, supplied by Taunton's water department. Assawompset starts in August 2010 and Long Pond in January 2014. They are shown as published, not adjusted to the gauge.</p>
@@ -220,17 +225,19 @@ dash.draw('history',el=>{
     if(asw&&q&&q.a!=null){dt.push([q.a,c[1]]);ls.push(`Assawompset, town ${q.a.toFixed(2)} ft`)}
     return{t:p.t,dots:dt,lines:ls}});
 });
-dash.draw('years',el=>{
+const yearPlot=(tk,gk,name)=>el=>{
   const all=load(el);if(!all||!all.g.length)return;
   const c=dash.colors,g0=all.g[0].k,on=t=>new Date(Date.UTC(2024,t.getUTCMonth(),t.getUTCDate()));
-  const s=[...all.w.filter(r=>r.l!=null&&r.k<g0).map(r=>({t:r.t,v:r.l})),...all.g.filter(r=>r.avg!=null).map(r=>({t:r.t,v:r.avg}))].map(r=>({y:r.t.getUTCFullYear(),t:on(r.t),v:r.v}));
+  const s=[...all.w.filter(r=>r[tk]!=null&&r.k<g0).map(r=>({t:r.t,v:r[tk]})),...all.g.filter(r=>r[gk]!=null).map(r=>({t:r.t,v:r[gk]}))].map(r=>({y:r.t.getUTCFullYear(),t:on(r.t),v:r.v}));
   const ys=d3.groups(s,r=>r.y).reverse(),col=i=>i<3?c[i]:'var(--cds-chart-muted)';
   legend(el,[...ys.slice(0,3).map(([y],i)=>[String(y),c[i]]),[`${ys[ys.length-1][0]} to ${ys[3]?ys[3][0]:''}`,'var(--cds-chart-muted)']]);
-  const f=frame(el,d3.scaleUtc().domain([Date.UTC(2024,0,1),Date.UTC(2024,11,31)]),d3.extent(s,r=>r.v),'Long Pond level by calendar date, one line per year',d3.utcMonths(new Date(Date.UTC(2024,0,1)),new Date(Date.UTC(2024,11,31))),d3.utcFormat('%b'));
+  const f=frame(el,d3.scaleUtc().domain([Date.UTC(2024,0,1),Date.UTC(2024,11,31)]),d3.extent(s,r=>r.v),name+' level by calendar date, one line per year',d3.utcMonths(new Date(Date.UTC(2024,0,1)),new Date(Date.UTC(2024,11,31))),d3.utcFormat('%b'));
   [...ys.entries()].reverse().forEach(([i,[,v]])=>{let seg=[];const segs=[seg];v.forEach((r,j)=>{if(j&&(r.t-v[j-1].t)/864e5>21){seg=[];segs.push(seg)}seg.push(r)});
     segs.forEach(q=>f.svg.append('path').attr('d',d3.line().x(r=>f.x(r.t)).y(r=>f.y(r.v))(q)).style('fill','none').style('stroke',col(i)).style('stroke-width',i===0?2.5:i<3?1.75:1).style('opacity',i<3?1:.75))});
   const maps=ys.map(([y,v])=>[y,v]);const near=(v,t)=>{const i=d3.bisector(r=>r.t).center(v,t);return v[i]&&Math.abs(v[i].t-t)<=4*864e5?v[i].v:null};
   hover(el,f,t=>{const k=d3.utcDay.round(t),h=maps.map(([y,v],i)=>[y,near(v,k),col(i)]).filter(a=>a[1]!=null);return h.length?{t:k,dots:h.map(a=>[a[1],a[2]]),lines:[d3.utcFormat('Around %b %-d')(k),...h.map(a=>`${a[0]}: ${a[1].toFixed(2)} ft`)]}:null});
-});
+};
+dash.draw('years',yearPlot('l','avg','Long Pond'));
+dash.draw('years-a',yearPlot('a','as','Assawompset Pond'));
 })()</script><script>if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body></html>
