@@ -50,6 +50,13 @@
 .lp-zoom button:disabled{opacity:.4;cursor:default}
 .lp-zoom button:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
 .lp-zoomable{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lp-fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin:-10px 0}
+.lp-fold>summary::-webkit-details-marker{display:none}
+.lp-fold>summary h2{margin:0}
+.lp-fold>summary::after{content:"";flex:none;width:9px;height:9px;margin-right:4px;border:solid var(--color-fg-muted);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.lp-fold[open]>summary{margin-bottom:0}
+.lp-fold[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+.lp-fold>summary:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px;border-radius:4px}
 .lp-flood{min-height:300px}
 .lp-chart.lp-flood svg .big{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);fill:var(--color-fg)}
 .lp-chart.lp-flood svg .nm{fill:var(--color-fg)}
@@ -86,11 +93,11 @@
     <div><div class="lp-lab">Gauge low since June 2024</div><div class="lp-num"><span data-draw="lo" data-source="reads" data-field="level_ft" data-where="reading=lowest">—</span> ft</div><div class="lp-lab" data-draw="low">—</div></div>
     <div><div class="lp-lab">Gauge average, all days</div><div class="lp-num"><span data-draw="avg" data-source="overall_avg">—</span> ft</div><div class="lp-lab">June 2024 to now</div></div>
   </section>
-  <section class="lp-card" id="flood" data-embeddable>
-    <h2>Long Pond now against flood levels</h2>
+  <details class="lp-card lp-fold" id="flood" data-embeddable open>
+    <summary><h2>Long Pond now against flood levels</h2></summary>
     <p class="lp-sub">Feet (NAVD88). FEMA's modeled 10-, 50- and 100-year flood levels, which have about a 10%, 2% and 1% chance of being reached in any year. The dashed line is the current level. The bars start at <span data-draw="floodbase">—</span> ft, not zero, so compare their tops.</p>
     <div class="lp-chart lp-flood" data-draw="flood" data-source="reads"></div>
-  </section>
+  </details>
   <section class="lp-card" id="history" data-embeddable>
     <h2>Full history</h2>
     <p class="lp-sub">Water surface elevation in feet (NAVD88). Lines are the USGS gauge's daily average, with Long Pond's daily low to high shaded. Dots are readings published by the Town of Lakeville. The 7-day view shows hourly gauge readings. Pinch or double-tap to zoom in, then drag sideways to move.</p>
@@ -180,6 +187,9 @@ dash.draw('cur',el=>{el.textContent=val('latest')?.level_ft??'—';const [bg,lin
 // bars start at 52 ft, near the gauge's record low, or lower if the pond drops there
 const floodBase=(x)=>x?Math.min(52,Math.floor(x.v-.5)):null;
 put('floodbase',()=>floodBase(now()));
+document.querySelectorAll('.lp-fold').forEach(f=>{const k='longpond-fold-'+f.id;
+  try{if(localStorage.getItem(k)==='closed')f.open=false}catch{}
+  f.addEventListener('toggle',()=>{try{localStorage.setItem(k,f.open?'open':'closed')}catch{}if(f.open)dash.draw('flood')})});
 dash.draw('flood',el=>{el.replaceChildren();const x=now();if(!x)return;
   const W=Math.max(260,el.clientWidth),H=300,m={t:26,r:6,b:44,l:40},base=floodBase(x);
   const lv=n=>FLOOD.find(f=>f[1]===n)[0];
