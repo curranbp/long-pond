@@ -70,6 +70,12 @@
 .lp-src dd{margin:0 0 10px}
 .lp-src p{margin:0}
 .lp-src a{color:inherit;text-decoration:underline}
+.lp-fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.lp-fl span{flex-basis:100%}
+.lp-fl button{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;height:44px;padding:0 14px;text-align:center;line-height:42px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);color:var(--color-fg)}
+.lp-fl button[aria-pressed=true]{background:#A91B16;border-color:#A91B16;color:#fff}
+.lp-fl button:disabled{cursor:default}
+.lp-fl button:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
 .lp-seg{flex-wrap:wrap;max-width:100%}
 .lp-years{gap:4px}
 .lp-years button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;padding:5px 9px 5px 7px;border:1px solid transparent;border-radius:999px;font-variant-numeric:tabular-nums}
@@ -112,7 +118,8 @@
   <details class="lp-card lp-fold" id="forecast" data-embeddable open>
     <summary><h2>Predicted peak from the latest rain</h2></summary>
     <p class="lp-fc" data-draw="fcsay" data-source="forecast">—</p>
-    <p class="lp-sub">Long Pond, feet (NAVD88). The solid line is hourly gauge readings. The dotted line is the hour-by-hour estimate for the next five days, assuming no more rain. It is based on measured rain and how the pond responded to past storms. The shaded band covers about 8 in 10 past cases. This is not an official forecast.</p>
+    <p class="lp-sub">Long Pond, feet (NAVD88). The solid line is hourly gauge readings. The dotted line is the hour-by-hour estimate for the next five days, assuming no more rain. It is based on measured rain and how the pond responded to past storms. The shaded band covers about 8 in 10 past cases. This is not an official forecast. The scale fits the readings and estimate, and any flood level inside it is drawn. Use the buttons to bring in the others.</p>
+    <div class="lp-fl" role="group" aria-label="Flood levels to show"><span>Show flood level</span><button type="button" data-flood="10-year" aria-pressed="false">10-year</button><button type="button" data-flood="50-year" aria-pressed="false">50-year</button><button type="button" data-flood="100-year" aria-pressed="false">100-year</button></div>
     <div class="lp-chart" data-draw="forecast" data-source="recent forecast"></div>
   </details>
   <section class="lp-card" id="history" data-embeddable>
@@ -378,7 +385,7 @@ function frame(el,x0,ext,label,ticks,fmt){
   const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('role','img').attr('aria-label',label);
   const x=x0.range([m.l,W-m.r]),y=d3.scaleLinear().domain(ext).nice(6).range([H-m.b,m.t]);
   y.ticks(6).forEach(v=>{svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(v)).attr('y2',y(v)).style('stroke','var(--cds-chart-grid)');
-    svg.append('text').attr('x',m.l-8).attr('y',y(v)).attr('dy','.32em').attr('text-anchor','end').text(v.toFixed(1))});
+    svg.append('text').attr('x',m.l-8).attr('y',y(v)).attr('dy','.32em').attr('text-anchor','end').text(v.toFixed(y.ticks(6)[1]-y.ticks(6)[0]<.099?2:1))});
   const n=Math.max(2,Math.floor(W/95));let said='',edge=-1e9;
   (ticks||x.ticks(n)).forEach((t,i,a)=>{if(ticks&&i%Math.ceil(a.length/n))return;const s=fmt(t),p=x(t);if(s===said)return;const half=s.length*3.7,side=p<m.l+20?1:p>W-m.r-26?-1:0,from=p+(side-1)*half;if(from<edge)return;said=s;edge=from+2*half+10;
     svg.append('text').attr('x',p).attr('y',H-8).attr('text-anchor',p<m.l+20?'start':p>W-m.r-26?'end':'middle')  .text(s)});
@@ -426,22 +433,29 @@ dash.draw('fcsay',el=>{const o=outlook();if(!o){el.textContent='There are not en
   const {f,peak,was,rising}=o,day=d3.utcFormat('%a, %b %-d'),part=(t)=>{const h=t.getUTCHours();return h<5?'early on ':h<12?'on the morning of ':h<17?'on the afternoon of ':'on the evening of '},at=d3.utcFormat('%-I %p on %a, %b %-d'),cur=o.past[o.past.length-1];
   el.textContent=(rising?`Peak: about ${peak.v.toFixed(2)} ft ${part(peak.t)}${day(peak.t)}, give or take a day. That is ${Math.max(0,peak.v-cur.v).toFixed(2)} ft above the ${cur.v.toFixed(2)} ft reading at ${at(cur.t)}. Likely range: ${Math.max(cur.v,peak.lo).toFixed(2)} to ${peak.hi.toFixed(2)} ft.`
     :`The pond does not look set to rise further. The highest reading of the last four days was ${was.v.toFixed(2)} ft at ${at(was.t)}. With no more rain, it would be near ${f[f.length-1].v.toFixed(2)} ft by ${day(f[f.length-1].t)}.`)+(o.rain==null?'':` Rain in the 48 hours before that reading: ${o.rain.toFixed(2)} in.`)});
+// Flood levels the reader asked for; any other level inside the scale is drawn too, and its button is locked on
+const asked=new Set(),flBtn=document.querySelectorAll('.lp-fl button');
+flBtn.forEach(b=>b.addEventListener('click',()=>{const n=b.dataset.flood;asked.has(n)?asked.delete(n):asked.add(n);dash.draw('forecast')}));
 dash.draw('forecast',el=>{el.replaceChildren();const o=outlook();if(!o||!el.clientWidth)return;
   const c=dash.colors,{f:q,past,peak,rising}=o,start=past[0].t,end=q[q.length-1].t;
   const lo=Math.min(d3.min(past,r=>r.v),d3.min(q,r=>r.lo)),hi=Math.max(d3.max(past,r=>r.v),d3.max(q,r=>r.hi));
-  const marks=FLOOD.filter(m=>m[0]>=lo&&m[0]<=hi+.12),ext=[lo,Math.max(Math.max(hi,...marks.map(m=>m[0]))+.04,rising?hi+(hi-lo)*.17:hi)];
+  const three=FLOOD.filter(m=>m[1]!=='500-year'),want=three.filter(m=>asked.has(m[1])).map(m=>m[0]),pad=Math.max(.05,(hi-lo)*.04);
+  const ext=[Math.min(lo,...want.map(v=>v-pad)),Math.max(rising?hi+(hi-lo)*.17:hi,...want.map(v=>v+pad))];
   legend(el,[['Gauge readings',c[0]],['Estimate, no more rain','repeating-linear-gradient(90deg,var(--color-fg) 0 3px,transparent 3px 6px)'],['Likely range',mix(c[0],25,'transparent')]]);
   const f=frame(el,d3.scaleUtc().domain([start,end]),ext,`Long Pond hourly readings and five-day estimate. ${rising?`Predicted peak ${peak.v.toFixed(2)} feet on ${d3.utcFormat('%B %-d')(peak.t)}`:'No further rise expected'}`,d3.utcDays(d3.utcDay.ceil(start),end),d3.utcFormat('%b %-d'));
-  marks.forEach(([v,n])=>{f.plot.append('line').attr('x1',f.m.l).attr('x2',f.W-f.m.r).attr('y1',f.y(v)).attr('y2',f.y(v)).style('stroke','#CC4B40').style('stroke-width',1.25);
-    f.svg.append('text').attr('x',f.W-f.m.r).attr('y',f.y(v)+16).attr('text-anchor','end').text(`${n} flood, ${v.toFixed(1)} ft`)});
+  const [y0,y1]=f.y.domain(),marks=three.filter(m=>m[0]>=y0&&m[0]<=y1),halo=(t)=>t.style('paint-order','stroke').style('stroke','var(--color-panel)').style('stroke-width',4).style('stroke-linejoin','round'),names=[];
+  flBtn.forEach(b=>{const n=b.dataset.flood,on=marks.some(m=>m[1]===n);b.setAttribute('aria-pressed',String(on));b.disabled=on&&!asked.has(n)});
+  marks.forEach(([v,n])=>{const Y=f.y(v),free=v>d3.max(past,r=>r.v);f.plot.append('line').attr('x1',f.m.l).attr('x2',f.W-f.m.r).attr('y1',Y).attr('y2',Y).style('stroke','#CC4B40').style('stroke-width',1.5);
+    names.push(()=>halo(f.svg.append('text').attr('x',free?f.m.l+4:f.W-f.m.r).attr('y',free&&Y>f.m.t+18?Y-6:Y+16).attr('text-anchor',free?'start':'end').text(`${n} flood, ${v.toFixed(1)} ft`)))});
   f.plot.append('path').attr('d',d3.area().x(r=>f.x(r.t)).y0(r=>f.y(r.lo)).y1(r=>f.y(r.hi))(q)).style('fill',c[0]).style('opacity',.18);
   f.plot.append('path').attr('d',d3.line().defined(r=>r.v!=null).x(r=>f.x(r.t)).y(r=>f.y(r.v))(past)).style('fill','none').style('stroke',c[0]).style('stroke-width',2.25);
   f.plot.append('path').attr('d',d3.line().x(r=>f.x(r.t)).y(r=>f.y(r.v))(q)).style('fill','none').style('stroke','var(--color-fg)').style('stroke-width',2.75).style('stroke-linecap','round').style('stroke-dasharray','0.1 6');
   const z=past[past.length-1];f.plot.append('circle').attr('cx',f.x(z.t)).attr('cy',f.y(z.v)).attr('r',4).style('fill',c[0]);
   if(rising){const X=f.x(peak.t),Y=f.y(peak.v);f.plot.append('circle').attr('cx',X).attr('cy',Y).attr('r',5).style('fill','var(--color-panel)').style('stroke','var(--color-fg)').style('stroke-width',2);
     const at=Math.min(f.W-f.m.r-34,X),ty=f.y(d3.max(q.filter(r=>Math.abs(f.x(r.t)-at)<40),r=>r.hi))-25;
-    f.svg.append('text').style('fill','var(--color-fg)').style('font-weight',600).attr('text-anchor','middle').attr('x',at).attr('y',ty).text(`${peak.v.toFixed(2)} ft`);
-    f.svg.append('text').attr('text-anchor','middle').attr('x',at).attr('y',ty+16).text(d3.utcFormat('%a, %b %-d')(peak.t))}
+    halo(f.svg.append('text')).style('fill','var(--color-fg)').style('font-weight',600).attr('text-anchor','middle').attr('x',at).attr('y',ty).text(`${peak.v.toFixed(2)} ft`);
+    halo(f.svg.append('text')).attr('text-anchor','middle').attr('x',at).attr('y',ty+16).text(d3.utcFormat('%a, %b %-d')(peak.t))}
+  names.forEach(d=>d());
   const pts=[...past.map(r=>({t:r.t,v:r.v})),...q.slice(1).map(r=>({...r,est:1}))],bis=d3.bisector(r=>r.t).center,df=d3.utcFormat('%a, %b %-d, %-I %p');
   hover(el,f,t=>{const r=pts[bis(pts,t)];return{t:r.t,dots:[[r.v,r.est?'var(--color-fg)':c[0]]],lines:[df(r.t),r.est?`Estimate ${r.v.toFixed(2)} ft`:`Gauge ${r.v.toFixed(2)} ft`,...(r.est?[`Likely ${r.lo.toFixed(2)} to ${r.hi.toFixed(2)} ft`]:[])]}})});
 dash.draw('history',el=>{
