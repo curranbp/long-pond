@@ -77,6 +77,30 @@
 .lp-pond button{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:0 14px;display:flex;align-items:center;color:var(--color-fg-muted);border-bottom:3px solid transparent;margin-bottom:-1px}
 .lp-pond button[aria-pressed=true]{color:var(--color-fg);font-weight:var(--cds-font-weight-medium);border-bottom-color:var(--color-fg)}
 .lp-pond button:focus-visible{outline:2px solid var(--color-fg);outline-offset:-2px}
+@media(max-width:480px){.lp-pond{justify-content:space-between}.lp-pond button{padding:0 6px;font-size:14px;white-space:nowrap}.lp-pond .lp-wide{display:none}}
+:root{--w-rain:#6a55c2;--w-out:#12807a;--w-evap:#c23b6b}
+@media(prefers-color-scheme:dark){:root{--w-rain:#a594f0;--w-out:#4cc2b8;--w-evap:#f07ba3}}
+.lp-how{line-height:1.55}
+.lp-how h3{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);margin:26px 0 4px}
+.lp-how h4{font-size:15px;font-weight:var(--cds-font-weight-medium);margin:0 0 8px}
+.lp-how p{margin:0 0 10px;max-width:68ch}
+.lp-how p.lp-sub{margin-bottom:12px}
+.lp-how dl{margin:0;max-width:68ch}
+.lp-how dt{font-weight:var(--cds-font-weight-medium)}
+.lp-how dt i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.lp-how dd{margin:2px 0 12px}
+.lp-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 28px}
+.lp-two>div{position:relative;min-width:0}
+.lp-wt{margin-bottom:10px}
+.lp-wt div:first-child{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-variant-numeric:tabular-nums}
+.lp-wt b{font-weight:var(--cds-font-weight-medium)}
+.lp-bar{height:12px;border-radius:3px;background:var(--cds-chart-grid);overflow:hidden;margin-top:3px}
+.lp-bar i{display:block;height:100%}
+.lp-how table{border-collapse:collapse;width:100%;max-width:640px;font-size:14px;font-variant-numeric:tabular-nums;margin:0 0 10px}
+.lp-how th,.lp-how td{text-align:right;padding:7px 0 7px 10px;border-bottom:1px solid var(--color-border-line);vertical-align:top;font-weight:400}
+.lp-how thead th{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.lp-how th:first-child{text-align:left;padding-left:0}
+.lp-how summary{cursor:pointer;min-height:44px;display:list-item;padding-top:10px;font-weight:var(--cds-font-weight-medium)}
 .lp-seg{flex-wrap:wrap;max-width:100%}
 .lp-years{gap:4px}
 .lp-years button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;padding:5px 9px 5px 7px;border:1px solid transparent;border-radius:999px;font-variant-numeric:tabular-nums}
@@ -113,11 +137,35 @@
   </section>
   <details class="lp-card lp-fold" id="forecast" data-embeddable open>
     <summary><h2>Predicted peak and next five days</h2></summary>
-    <div class="lp-pond" role="group" aria-label="Pond"><button type="button" data-pond="long" aria-pressed="true">Long Pond</button><button type="button" data-pond="assawompset" aria-pressed="false">Assawompset Pond</button></div>
+    <div class="lp-pond" role="group" aria-label="Prediction views"><button type="button" data-pond="long" aria-pressed="true">Long Pond</button><button type="button" data-pond="assawompset" aria-pressed="false"><span>Assawompset<span class="lp-wide"> Pond</span></span></button><button type="button" data-pond="how" aria-pressed="false">How it works</button></div>
+    <div id="fc-plot">
     <p class="lp-fc" data-draw="fcsay" data-source="forecast">—</p>
     <p class="lp-sub">Feet (NAVD88). The solid line is hourly gauge readings. The dotted line is the hour-by-hour estimate if no more rain falls. It allows for rain still on its way in, outflow and seepage, and evaporation. The shaded band covers about 8 in 10 past cases. This is not an official forecast.</p>
     <div class="lp-fl" role="group" aria-label="Flood levels to show"><span>Show flood level</span><button type="button" data-flood="10-year" aria-pressed="false">10-year</button><button type="button" data-flood="50-year" aria-pressed="false">50-year</button><button type="button" data-flood="100-year" aria-pressed="false">100-year</button></div>
     <div class="lp-chart" data-draw="forecast" data-source="recent forecast"></div>
+    </div>
+    <div id="fc-how" class="lp-how" hidden>
+      <p style="margin-top:14px">The estimate starts from the present level, evened out over the last 12 hours of readings. It then adds one thing and subtracts two.</p>
+      <dl>
+        <dt><i style="background:var(--w-rain)"></i>Rain in the last seven days</dt><dd>Rain takes time to drain into the ponds. Half of it has arrived after about <span data-draw="half-l">—</span> hours at Long Pond and <span data-draw="half-a">—</span> hours at Assawompset, so recent rain counts most. The higher the pond already is, the more each inch raises it.</dd>
+        <dt><i style="background:var(--w-out)"></i>Pond level, which sets outflow and seepage</dt><dd>A high pond drains faster. Below about <span data-draw="dry-l">—</span> ft at Long Pond and <span data-draw="dry-a">—</span> ft at Assawompset, the fitted outflow is zero.</dd>
+        <dt><i style="background:var(--w-evap)"></i>Water temperature, which sets evaporation</dt><dd>Warm water evaporates faster. The estimate uses the average of the last three days.</dd>
+      </dl>
+      <h3>How much each one counts right now</h3>
+      <p class="lp-sub">Effect on the level over the next five days, in feet, and its share of all three effects. Updates with the latest readings.</p>
+      <div data-draw="weights" data-source="why">—</div>
+      <h3>How sensitive the estimate is</h3>
+      <p class="lp-sub">Change in the level five days from now, in feet, if one thing were different today.</p>
+      <div data-draw="sens" data-source="why">—</div>
+      <h3>How the balance shifts with the seasons</h3>
+      <p data-draw="seasonsay" data-source="season">—</p>
+      <p class="lp-sub">Size of each five-day effect by month, in feet. Rain is one inch falling at the start. Outflow and evaporation lower the pond. Levels are typical for the month from 2014 to now, and temperatures are the usual ones for the date.</p>
+      <div data-draw="season" data-source="season"></div>
+      <p style="margin-top:12px">The model has no separate winter or summer setting. The seasons enter only through water temperature and pond level. It was fitted to about two and a half years, so each season rests on two or three examples.</p>
+      <h3>What it leaves out</h3>
+      <p>Rain in the forecast, snowmelt, frozen ground, wind, humidity, and water drawn for supply. Plants taking up water in summer, and any steady loss when the pond is low, end up counted as evaporation, so read that share as warm-weather losses in general.</p>
+      <details><summary>The equation and fitted numbers</summary><div data-draw="coef">—</div></details>
+    </div>
   </details>
   <section class="lp-card" id="history" data-embeddable>
     <h2>Full history</h2>
@@ -186,17 +234,20 @@ dash.calc('reads',{inputs:['key','pull'],title:'Latest, highest and lowest gauge
   fn:(key,pull)=>key.map(r=>{const p=pull[0];if(!p||!p.days)return {...r};const c={latest:[p.latest_ft,p.latest_time],highest:[p.hi_ft,p.hi_time],lowest:[p.lo_ft,p.lo_time]}[r.reading];const take=c&&c[0]&&(r.reading==='latest'?c[1]>r.time_local:r.reading==='highest'?Number(c[0])>Number(r.level_ft):Number(c[0])<Number(r.level_ft));return take?{reading:r.reading,level_ft:c[0],time_local:c[1]}:{...r}})});
 dash.calc('recent',{inputs:['pull'],title:'Hourly readings, last eight days',description:'On-the-hour gauge readings from the latest USGS download, in feet, with rain in inches for the hour before and water temperature in Celsius',
   fn:(pull)=>String((pull[0]&&pull[0].recent)||'').split(';').filter(Boolean).map(x=>{const [time_local,l,a,r,w]=x.split(',');return {time_local,long_pond_ft:l||null,assawompset_ft:a||null,rain_in:r||null,water_c:w||null}})});
+// T: hours for rain to work its way in. c, g: feet of rise per inch of rain, and how much more when the pond is high.
+// k, q: outflow and seepage, faster when high. e: evaporation per kPa of vapor pressure at the water's temperature.
+// down, up: 8 in 10 past misses at 0 to 120 hours, as a share of (a + rise still to come).
+const MODEL=[{pond:'long',key:'long_pond_ft',ref:53,T:52.29,c:.08477,g:.98589,k:-.00141,q:.04166,e:.0064,a:.15,down:[.02,.11,.12,.158,.195,.216,.234],up:[.02,.125,.151,.191,.255,.333,.413]},
+  {pond:'assawompset',key:'assawompset_ft',ref:52,T:122.78,c:.10087,g:.28574,k:-.14315,q:.09284,e:.01047,a:.1,down:[.02,.091,.124,.177,.234,.293,.352],up:[.02,.111,.158,.241,.323,.419,.512],late:[0,.03,.06,.11,.17,.21,.24]}];
+// The model's three terms, shared by the forecast and the "How it works" tab. l is the level in feet, C the water temperature.
+const TERM={rise:(p,l)=>Math.max(0,p.c*(1+p.g*(l-p.ref))),out:(p,l)=>Math.max(0,p.k+p.q*(l-p.ref)),evap:(p,C)=>p.e*.6108*Math.exp(17.27*C/(C+237.3)),usual:(day)=>13.66-11.09*Math.cos(day)-5.13*Math.sin(day)};
+let WHY={};
 dash.calc('forecast',{inputs:['recent'],title:'Predicted pond levels, next five days',description:'Hourly estimates for both ponds with no more rain, in feet, from seven days of rain, the present level and water temperature, fitted to June 2024 to December 2026',
   fn:(recent)=>{
     const hr=(t)=>Date.parse(t+':00Z')/36e5,r3=(x)=>Math.round(x*1000)/1000,at=[0,12,24,48,72,96,120];
     const step=(m,h)=>{let i=0;while(i<5&&h>=at[i+1])i++;return m[i]+(m[i+1]-m[i])*(h-at[i])/(at[i+1]-at[i])};
-    // T: hours for rain to work its way in. c, g: feet of rise per inch of rain, and how much more when the pond is high.
-    // k, q: outflow and seepage, faster when high. e: evaporation per kPa of vapor pressure at the water's temperature.
-    // down, up: 8 in 10 past misses at 0 to 120 hours, as a share of (a + rise still to come).
-    const P=[{pond:'long',key:'long_pond_ft',ref:53,T:52.29,c:.08477,g:.98589,k:-.00141,q:.04166,e:.0064,a:.15,down:[.02,.11,.12,.158,.195,.216,.234],up:[.02,.125,.151,.191,.255,.333,.413]},
-      {pond:'assawompset',key:'assawompset_ft',ref:52,T:122.78,c:.10087,g:.28574,k:-.14315,q:.09284,e:.01047,a:.1,down:[.02,.091,.124,.177,.234,.293,.352],up:[.02,.111,.158,.241,.323,.419,.512],late:[0,.03,.06,.11,.17,.21,.24]}];
-    const out=[],PHI=.5553,tau=-1/Math.log(PHI);
-    for(const p of P){
+    WHY={};const out=[],PHI=.5553,tau=-1/Math.log(PHI);
+    for(const p of MODEL){
       const settle=(l)=>p.pond==='long'?-(.0135+.0075*(l-53))/(1-PHI):0;
       const all=recent.filter(r=>r[p.key]).map(r=>({h:hr(r.time_local),l:Number(r[p.key])}));if(!all.length)continue;
       const h0=all[all.length-1].h,w=all.filter(r=>r.h>=h0-12);if(w.length<6||w[0].h>h0-6)continue;
@@ -209,8 +260,9 @@ dash.calc('forecast',{inputs:['recent'],title:'Predicted pond levels, next five 
       if(wet.filter(r=>hr(r.time_local)>h0-72).length>=58){
         // water temperature averaged over three days; without it, the usual one for the date
         const tw=recent.filter(r=>{const h=hr(r.time_local);return r.water_c!=null&&h<=h0&&h>h0-72}).map(r=>Number(r.water_c)),d0=new Date(h0*36e5),day=2*Math.PI*(d0-Date.UTC(d0.getUTCFullYear(),0,1)+864e5)/864e5/365.25;
-        const C=tw.length>=36?tw.reduce((s,x)=>s+x,0)/tw.length:13.66-11.09*Math.cos(day)-5.13*Math.sin(day),kPa=.6108*Math.exp(17.27*C/(C+237.3));
-        const u=l-p.ref,store=Math.max(0,p.c*(1+p.g*u))*wet.reduce((s,r)=>s+Number(r.rain_in)*Math.exp(-(h0-hr(r.time_local))/p.T),0),loss=(Math.max(0,p.k+p.q*u)+p.e*kPa)/24;
+        const C=tw.length>=36?tw.reduce((s,x)=>s+x,0)/tw.length:TERM.usual(day);
+        const store=TERM.rise(p,l)*wet.reduce((s,r)=>s+Number(r.rain_in)*Math.exp(-(h0-hr(r.time_local))/p.T),0),loss=(TERM.out(p,l)+TERM.evap(p,C))/24;
+        WHY[p.pond]={l,C,fell:wet.reduce((s,r)=>s+Number(r.rain_in),0),rain:store*(1-Math.exp(-120/p.T)),out:5*TERM.out(p,l),evap:5*TERM.evap(p,C)};
         const heavy=wet.reduce((s,r)=>s+Number(r.rain_in),0)>4;
         for(let h=0;h<=120;h++){const y=l+store*(1-Math.exp(-h/p.T))-loss*h;add(h,y,y-(p.a+store)*step(p.down,h),y+(p.a+store)*step(p.up,h)+(heavy&&p.late?step(p.late,h):0))}
         continue}
@@ -220,6 +272,15 @@ dash.calc('forecast',{inputs:['recent'],title:'Predicted pond levels, next five 
       for(let h=0;h<=120;h++){if(h){const s=settle(l);l+=s/24+(v-s)*tau*(1-e);v=s+(v-s)*e}const b=(.05+v0)*step(miss,h);add(h,l,l-b,l+b)}
     }
     return out}});
+dash.calc('why',{inputs:['forecast'],title:'What drives the estimate now',description:'Five-day effect of rain, outflow and evaporation at each pond, in feet',fn:()=>({...WHY})});
+dash.calc('season',{inputs:['levels','town'],title:'Model effects by month',description:'Average five-day effect of one inch of rain, outflow and evaporation by month, from daily levels since 2014 with town readings raised by their typical gap to the gauge',
+  fn:(levels,town)=>MODEL.map(p=>{
+    const G=new Map(levels.filter(r=>r[p.pond==='long'?'long_pond_avg_ft':'assawompset_avg_ft']).map(r=>[r.date,Number(r[p.pond==='long'?'long_pond_avg_ft':'assawompset_avg_ft'])])),T=town.filter(r=>r[p.key]&&r.date>='2014').map(r=>[r.date,Number(r[p.key])]);
+    const gap=d3.median(T.filter(r=>G.has(r[0])),r=>G.get(r[0])-r[1])||0,all=[...T.filter(r=>r[0]<'2024-06-28').map(r=>[r[0],r[1]+gap]),...G];
+    // every year counts the same, however many readings it has
+    const by=d3.rollup(all,v=>[d3.mean(v,r=>r[1]),d3.mean(v,r=>TERM.rise(p,r[1])),d3.mean(v,r=>TERM.out(p,r[1]))],r=>+r[0].slice(5,7)-1,r=>r[0].slice(0,4));
+    return {pond:p.pond,months:d3.range(12).filter(m=>by.has(m)).map(m=>{const y=[...by.get(m).values()],C=TERM.usual(2*Math.PI*(m+.5)/12);
+      return {m,C,l:d3.mean(y,r=>r[0]),rain:d3.mean(y,r=>r[1])*(1-Math.exp(-120/p.T)),out:5*d3.mean(y,r=>r[2]),evap:5*TERM.evap(p,C)}})}})});
 dash.calc('overall_avg',{inputs:['levels'],title:'Average Long Pond gauge level',description:'Mean of the daily averages, in feet',
   fn:(levels)=>{const d=levels.filter(r=>r.long_pond_avg_ft);return d.length?Math.round(d.reduce((s,r)=>s+Number(r.long_pond_avg_ft),0)/d.length*100)/100:null}});
 dash.calc('from_avg',{inputs:['reads','overall_avg'],title:'Current level against average',description:'Latest Long Pond reading against the average of all gauge days, in feet, sign dropped',
@@ -372,8 +433,8 @@ const load=(el)=>{const g=dash.data('levels'),t=dash.data('town');el.replaceChil
   const v={g:g.data.map(r=>({k:r.date,t:parse(r.date),avg:num(r.long_pond_avg_ft),lo:num(r.long_pond_low_ft),hi:num(r.long_pond_high_ft),as:num(r.assawompset_avg_ft)})),
     w:t.data.map(r=>({k:r.date,t:parse(r.date),l:num(r.long_pond_ft),a:num(r.assawompset_ft)}))};kept={a:g.data,b:t.data,v};return v};
 const legend=(el,items)=>{const k=d3.select(el).append('div').attr('class','lp-key');items.forEach(([n,c,dot])=>{const s=k.append('span');s.append('i').attr('class',dot?'dot':null).style('background',c);s.append('span').text(n)})};
-function frame(el,x0,ext,label,ticks,fmt){
-  const W=Math.max(260,el.clientWidth),H=360,m={t:10,r:14,b:28,l:46};
+function frame(el,x0,ext,label,ticks,fmt,H=360){
+  const W=Math.max(260,el.clientWidth),m={t:10,r:14,b:28,l:46};
   const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('role','img').attr('aria-label',label);
   const x=x0.range([m.l,W-m.r]),y=d3.scaleLinear().domain(ext).nice(6).range([H-m.b,m.t]);
   y.ticks(6).forEach(v=>{svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(v)).attr('y2',y(v)).style('stroke','var(--cds-chart-grid)');
@@ -417,7 +478,8 @@ function week(el){
 // The dotted estimate, its highest hour, and whether the pond is still rising
 let pond='long';
 const pondBtn=document.querySelectorAll('.lp-pond button');
-pondBtn.forEach(b=>b.addEventListener('click',()=>{pond=b.dataset.pond;pondBtn.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));dash.draw('fcsay');dash.draw('forecast')}));
+pondBtn.forEach(b=>b.addEventListener('click',()=>{const how=b.dataset.pond==='how';pondBtn.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.getElementById('fc-plot').hidden=how;document.getElementById('fc-how').hidden=!how;
+  if(how){dash.draw('season');return}pond=b.dataset.pond;dash.draw('fcsay');dash.draw('forecast')}));
 const outlook=()=>{const g=dash.data('forecast'),q=dash.data('recent');if(g.status!=='ok'||q.status!=='ok'||!g.data||!q.data)return null;
   const key=pond==='long'?'long_pond_ft':'assawompset_ft',mine=g.data.filter(r=>r.pond===pond);if(!mine.length)return null;
   const pt=d3.utcParse('%Y-%m-%dT%H:%M'),f=mine.map(r=>({t:pt(r.time_local),h:+r.hours_ahead,v:+r.level_ft,lo:+r.low_ft,hi:+r.high_ft}));
@@ -455,6 +517,42 @@ dash.draw('forecast',el=>{el.replaceChildren();const o=outlook();if(!o||!el.clie
   names.forEach(d=>d());
   const pts=[...past.map(r=>({t:r.t,v:r.v})),...q.slice(1).map(r=>({...r,est:1}))],bis=d3.bisector(r=>r.t).center,df=d3.utcFormat('%a, %b %-d, %-I %p');
   hover(el,f,t=>{const r=pts[bis(pts,t)];return{t:r.t,dots:[[r.v,r.est?'var(--color-fg)':c[0]]],lines:[df(r.t),r.est?`Estimate ${r.v.toFixed(2)} ft`:`Gauge ${r.v.toFixed(2)} ft`,...(r.est?[`Likely ${r.lo.toFixed(2)} to ${r.hi.toFixed(2)} ft`]:[])]}})});
+// The "How it works" tab
+const PARTS=[['rain','Rain still on its way in','var(--w-rain)',1],['out','Outflow and seepage','var(--w-out)',-1],['evap','Evaporation','var(--w-evap)',-1]],NAME={long:'Long Pond',assawompset:'Assawompset Pond'};
+const signed=(v)=>(Math.abs(v)<.005?'':v<0?'−':'+')+Math.abs(v).toFixed(2),ML=MODEL[0],MA=MODEL[1];
+put('half-l',()=>Math.round(ML.T*Math.LN2));put('half-a',()=>Math.round(MA.T*Math.LN2));
+put('dry-l',()=>(ML.ref-ML.k/ML.q).toFixed(1));put('dry-a',()=>(MA.ref-MA.k/MA.q).toFixed(1));
+const table=(el,head,rows)=>{const t=d3.select(el).append('table');t.append('thead').append('tr').selectAll('th').data(head).join('th').attr('scope','col').text(d=>d);
+  t.append('tbody').selectAll('tr').data(rows).join('tr').each(function(r){r.forEach((c,i)=>d3.select(this).append(i?'td':'th').attr('scope',i?null:'row').text(c))})};
+const drivers=(el)=>{const w=dash.data('why').data;el.replaceChildren();if(!w||!w.long||!w.assawompset){el.textContent='There are not enough recent level and rain readings to show this. Get the most recent data first.';return null}return w};
+dash.draw('weights',el=>{const w=drivers(el);if(!w)return;const box=d3.select(el).append('div').attr('class','lp-two');
+  MODEL.forEach(p=>{const x=w[p.pond],sum=x.rain+x.out+x.evap,b=box.append('div');b.append('h4').text(`${NAME[p.pond]}, at ${x.l.toFixed(2)} ft`);
+    PARTS.forEach(([k,n,c,sg])=>{const r=b.append('div').attr('class','lp-wt'),t=r.append('div'),pc=Math.round(x[k]/sum*100);t.append('span').text(n);t.append('span').html(`${signed(sg*x[k])} ft, <b>${pc}%</b>`);
+      r.append('div').attr('class','lp-bar').append('i').style('width',x[k]/sum*100+'%').style('background',c)});
+    b.append('p').attr('class','lp-sub').text(`Net change in five days: ${signed(x.rain-x.out-x.evap)} ft. Inputs: ${x.fell.toFixed(2)} in of rain in seven days, water at ${Math.round(x.C*1.8+32)}°F.`)})});
+dash.draw('sens',el=>{const w=drivers(el);if(!w)return;const f=(fn)=>MODEL.map(p=>signed(fn(p,w[p.pond])));
+  table(el,['If there were…','Long Pond','Assawompset'],[
+    ['1 more inch of rain now',...f((p,x)=>TERM.rise(p,x.l)*(1-Math.exp(-120/p.T)))],
+    ['1 ft more water in the pond, extra outflow',...f((p,x)=>-5*(TERM.out(p,x.l+1)-TERM.out(p,x.l)))],
+    ['10°F warmer water',...f((p,x)=>-5*(TERM.evap(p,x.C+10/1.8)-TERM.evap(p,x.C)))]])});
+const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const top=(q,k)=>q.reduce((a,b)=>b[k]>a[k]?b:a),least=(q,k)=>q.reduce((a,b)=>b[k]<a[k]?b:a);
+dash.draw('seasonsay',el=>{const s=dash.data('season').data;if(!s||!s[0].months.length)return;const q=s[0].months,a=top(q,'rain'),b=least(q,'rain'),o=top(q,'out'),e=top(q,'evap'),z=least(q,'evap'),more=q.filter(r=>r.evap>r.out).map(r=>r.m);
+  const run=more.length&&more[more.length-1]-more[0]===more.length-1?`from ${MON[more[0]]} to ${MON[more[more.length-1]]}`:`in ${more.length} months of the year`;
+  el.textContent=`At Long Pond, evaporation is the larger loss ${run}, and outflow is the larger loss the rest of the year. Evaporation peaks in ${MON[e.m]}, at about ${Math.round(e.evap/z.evap)} times its ${MON[z.m]} rate. Outflow peaks in ${MON[o.m]}, when the pond is usually high. The same inch of rain raises the pond about ${a.rain.toFixed(2)} ft in ${MON[a.m]} but only ${b.rain.toFixed(2)} ft in ${MON[b.m]}, when the pond is usually low.`});
+dash.draw('season',el=>{if(!el.clientWidth)return;el.replaceChildren();const s=dash.data('season').data;if(!s)return;
+  legend(el,PARTS.map(([k,n,c])=>[k==='rain'?'One inch of rain':n,c]));const box=d3.select(el).append('div').attr('class','lp-two'),max=d3.max(s,q=>d3.max(q.months,r=>Math.max(r.rain,r.out,r.evap)));
+  const mid=(m)=>new Date(Date.UTC(2024,m,15)),nodes=s.map(q=>{const b=box.append('div');b.append('h4').text(NAME[q.pond]);return b.append('div').attr('class','lp-chart').style('min-height','0').node()});
+  s.forEach((q,i)=>{const f=frame(nodes[i],d3.scaleUtc().domain([mid(0),mid(11)]),[0,max],`${NAME[q.pond]}: five-day effect of rain, outflow and evaporation by month`,q.months.map(r=>mid(r.m)),d3.utcFormat('%b'),270);
+    PARTS.forEach(([k,,c])=>{f.plot.append('path').attr('d',d3.line().x(r=>f.x(mid(r.m))).y(r=>f.y(r[k])).curve(d3.curveMonotoneX)(q.months)).style('fill','none').style('stroke',c).style('stroke-width',2.5);
+      f.plot.append('g').selectAll('circle').data(q.months).join('circle').attr('cx',r=>f.x(mid(r.m))).attr('cy',r=>f.y(r[k])).attr('r',3).style('fill',c)});
+    hover(nodes[i],f,t=>{const r=q.months.reduce((a,b)=>Math.abs(mid(b.m)-t)<Math.abs(mid(a.m)-t)?b:a);return{t:mid(r.m),dots:PARTS.map(([k,,c])=>[r[k],c]),lines:[`${MON[r.m]}, usually ${r.l.toFixed(1)} ft, ${Math.round(r.C*1.8+32)}°F`,...PARTS.map(([k,n,c])=>[`${k==='rain'?'One inch of rain':n} ${signed(k==='rain'?r[k]:-r[k])} ft`,c])]}})})});
+dash.draw('coef',el=>{el.replaceChildren();const p=(t)=>d3.select(el).append('p').text(t);
+  p('Level after h hours = present level + R × (1 − e^(−h/T)) − (O + E) × h/24');
+  p('R = c × (1 + g × (level − L₀)) × rain still draining in, where each hour’s rain has faded by e^(−age/T)');
+  p('O = k + q × (level − L₀), never below zero');p('E = e × vapor pressure of water at its temperature, in kPa');
+  const row=(n,f)=>[n,...MODEL.map(f)],fx=(k,d)=>(m)=>String(m[k].toFixed(d)).replace('-','−');
+  table(el,['Fitted number','Long Pond','Assawompset'],[row('L₀, reference level (ft)',fx('ref',0)),row('T, rain delay (hours)',fx('T',1)),row('c, rise per inch at L₀ (ft)',fx('c',3)),row('g, added share of rise per ft above L₀',fx('g',2)),row('k, outflow at L₀ (ft a day)',fx('k',3)),row('q, added outflow per ft (ft a day)',fx('q',3)),row('e, evaporation (ft a day per kPa)',fx('e',4))])});
 dash.draw('history',el=>{
   const all=load(el);if(!all||!all.g.length)return;
   gestures(el);if(days===7){week(el);return}
