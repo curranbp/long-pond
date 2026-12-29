@@ -174,6 +174,16 @@
       <p class="lp-sub">Size of each five-day effect by month, in feet. Rain is one inch falling at the start. Outflow and evaporation lower the pond. Levels are typical for the month from 2014 to now, and temperatures are the usual ones for the date. The shading shows how much the answer moves when the model is refitted 120 times on resampled two-week blocks of the record. It is darkest where most refits agree and fades out at the edge of the middle 90%. It shows how sure the fitted numbers are, not how much one year differs from another. Tap a month for its figures.</p>
       <div data-draw="season" data-source="season"></div>
       <p style="margin-top:12px">The model has no separate winter or summer setting. The seasons enter only through water temperature and pond level. It was fitted to about two and a half years, so each season rests on two or three examples.</p>
+      <h3 id="fc-evap">Why water temperature, not air temperature</h3>
+      <p>Evaporation is its own part of the estimate. The model was refitted without it, with water temperature, and with air temperature, then tested on weeks it was not fitted to.</p>
+      <table><thead><tr><th scope="col">Average miss after five days, summer dry spells</th><th scope="col">Long Pond</th><th scope="col">Assawompset</th></tr></thead><tbody>
+        <tr><th scope="row">No evaporation</th><td>0.070&nbsp;ft</td><td>0.076&nbsp;ft</td></tr>
+        <tr><th scope="row">Water temperature (used here)</th><td>0.030&nbsp;ft</td><td>0.033&nbsp;ft</td></tr>
+        <tr><th scope="row">Air temperature</th><td>0.026&nbsp;ft</td><td>0.036&nbsp;ft</td></tr>
+      </tbody></table>
+      <p>Including evaporation cuts the summer miss by more than half. Air and water temperature rise and fall together, so they do about equally well. Water temperature is used because it is the pond's surface that evaporates.</p>
+      <p>With the water at 77°F, the fitted loss is about 0.24 inches a day at Long Pond and 0.40 at Assawompset. The Assawompset figure looks too high for evaporation alone. It may include water pumped for supply, which the gauge cannot separate.</p>
+      <p class="lp-sub">Tested December 29, 2026, on readings since August 2024, when the station began recording air temperature. These figures do not update.</p>
       <h3>What it leaves out</h3>
       <p>Rain in the forecast, snowmelt, frozen ground, wind, humidity, and water drawn for supply. Plants taking up water in summer, and any steady loss when the pond is low, end up counted as evaporation, so read that share as warm-weather losses in general.</p>
       <details><summary>The equation and fitted numbers</summary><div data-draw="coef">—</div></details>
