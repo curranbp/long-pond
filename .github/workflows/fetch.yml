@@ -10,4 +10,4 @@ jobs:
       - run: python3 fetch_usgs.py
       - run: |
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          git add hourly.csv; git commit -m "Hourly USGS history"; git push origin HEAD:temp-rain-history
+          git add temperature.csv; git commit -m "Hourly USGS temperature history"; git push origin HEAD:temp-rain-history
