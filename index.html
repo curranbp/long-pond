@@ -50,6 +50,9 @@
 .lp-zoom button:disabled{opacity:.4;cursor:default}
 .lp-zoom button:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
 .lp-zoomable{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.lp-flood{min-height:300px}
+.lp-chart.lp-flood svg .big{font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium);fill:var(--color-fg)}
+.lp-chart.lp-flood svg .nm{fill:var(--color-fg)}
 .lp-seg{flex-wrap:wrap;max-width:100%}
 .lp-years{gap:4px}
 .lp-years button{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;padding:5px 9px 5px 7px;border:1px solid transparent;border-radius:999px;font-variant-numeric:tabular-nums}
@@ -82,6 +85,11 @@
     <div><div class="lp-lab">Gauge high since June 2024</div><div class="lp-num"><span data-draw="hi" data-source="reads" data-field="level_ft" data-where="reading=highest">—</span> ft</div><div class="lp-lab" data-draw="hiw">—</div></div>
     <div><div class="lp-lab">Gauge low since June 2024</div><div class="lp-num"><span data-draw="lo" data-source="reads" data-field="level_ft" data-where="reading=lowest">—</span> ft</div><div class="lp-lab" data-draw="low">—</div></div>
     <div><div class="lp-lab">Gauge average, all days</div><div class="lp-num"><span data-draw="avg" data-source="overall_avg">—</span> ft</div><div class="lp-lab">June 2024 to now</div></div>
+  </section>
+  <section class="lp-card" id="flood" data-embeddable>
+    <h2>Long Pond now against flood levels</h2>
+    <p class="lp-sub">Feet (NAVD88). FEMA's modeled 10-, 50- and 100-year flood levels, which have about a 10%, 2% and 1% chance of being reached in any year. The dashed line is the current level. The bars start at <span data-draw="floodbase">—</span> ft, not zero, so compare their tops.</p>
+    <div class="lp-chart lp-flood" data-draw="flood" data-source="reads"></div>
   </section>
   <section class="lp-card" id="history" data-embeddable>
     <h2>Full history</h2>
@@ -169,6 +177,23 @@ dash.draw('stage',el=>{const x=now();if(!x||x.v<HIGH){el.textContent='';return}
   const hit=FLOOD.find(f=>x.v>=f[0]);el.textContent=hit?`Flood level: at or above FEMA's ${hit[1]} level (${hit[0].toFixed(1)} ft)`:`High water: ${(FLOOD[3][0]-x.v).toFixed(2)} ft below FEMA's 10-year flood level (${FLOOD[3][0].toFixed(1)} ft)`});
 dash.draw('cur',el=>{el.textContent=val('latest')?.level_ft??'—';const [bg,line,ink]=look(now());
   document.querySelectorAll('.lp-cur').forEach(b=>{b.style.background=bg;b.style.borderColor=line;b.style.color=ink})});
+// bars start at 52 ft, near the gauge's record low, or lower if the pond drops there
+const floodBase=(x)=>x?Math.min(52,Math.floor(x.v-.5)):null;
+put('floodbase',()=>floodBase(now()));
+dash.draw('flood',el=>{el.replaceChildren();const x=now();if(!x)return;
+  const W=Math.max(260,el.clientWidth),H=300,m={t:26,r:6,b:44,l:40},base=floodBase(x);
+  const lv=n=>FLOOD.find(f=>f[1]===n)[0];
+  const bars=[{n:'Now',v:x.v,fill:look(x)[0],line:look(x)[1]},{n:'10-year',v:lv('10-year'),fill:'#E58A7F'},{n:'50-year',v:lv('50-year'),fill:'#CC4B40'},{n:'100-year',v:lv('100-year'),fill:'#A91B16'}];
+  const top=Math.max(58,Math.ceil(x.v+.3)),y=d3.scaleLinear().domain([base,top]).range([H-m.b,m.t]),b=d3.scaleBand().domain(bars.map(d=>d.n)).range([m.l,W-m.r]).paddingInner(.28).paddingOuter(.14);
+  const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('role','img').attr('aria-label','Bar chart. '+bars.map(d=>`${d.n==='Now'?'Current level':d.n+' flood'}: ${d.v.toFixed(d.n==='Now'?2:1)} feet`).join('. '));
+  d3.range(base,top+1).forEach(v=>{svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(v)).attr('y2',y(v)).style('stroke','var(--cds-chart-grid)');
+    svg.append('text').attr('x',m.l-8).attr('y',y(v)).attr('dy','.32em').attr('text-anchor','end').text(v)});
+  const w=Math.min(110,b.bandwidth()),g=svg.selectAll('g.bar').data(bars).join('g').attr('transform',d=>`translate(${b(d.n)+b.bandwidth()/2},0)`);
+  g.append('rect').attr('x',-w/2).attr('width',w).attr('y',d=>y(d.v)).attr('height',d=>y(base)-y(d.v)).attr('rx',3).style('fill',d=>d.fill).style('stroke',d=>d.line||'none');
+  svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(x.v)).attr('y2',y(x.v)).style('stroke','var(--color-fg)').style('stroke-width',1.5).style('stroke-dasharray','5 4');
+  g.append('text').attr('class','big').attr('text-anchor','middle').attr('y',d=>y(d.v)-8).text(d=>d.v.toFixed(d.n==='Now'?2:1));
+  g.append('text').attr('class','nm').attr('text-anchor','middle').attr('y',H-m.b+18).text(d=>d.n);
+  g.append('text').attr('text-anchor','middle').attr('y',H-m.b+36).text(d=>d.n==='Now'?'':x.v>=d.v?'reached':`+${(d.v-x.v).toFixed(2)} ft`)});
 put('avg',()=>calc('overall_avg'));put('wk',()=>calc('week_change'));put('tpk',()=>calc('town_peak'));put('off',()=>calc('town_gap'));
 put('tpd',()=>{const t=dash.data('town'),p=dash.data('town_peak');if(t.status!=='ok'||p.status!=='ok')return '—';const r=t.data.find(r=>r.date<'2024-06-28'&&+r.long_pond_ft===p.data);return r?d3.utcFormat('%B %-d, %Y')(parse(r.date)):'—'});
 put('dir',()=>{const g=dash.data('levels');if(g.status!=='ok'||!g.data||g.data.length<9)return '—';const a=g.data;return +a[a.length-2].long_pond_avg_ft>=+a[a.length-9].long_pond_avg_ft?'higher':'lower'});
