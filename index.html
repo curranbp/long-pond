@@ -181,7 +181,7 @@
   </details>
   <section class="lp-card" id="history" data-embeddable>
     <h2>Full history</h2>
-    <p class="lp-sub">Water surface elevation in feet (NAVD88). Lines are the USGS gauge's daily average, with Long Pond's daily low to high shaded. Dots are readings published by the Town of Lakeville. The 7-day view shows hourly gauge readings. Pinch or double-tap to zoom in, then drag sideways to move.</p>
+    <p class="lp-sub">Water surface elevation in feet (NAVD88). Lines are the USGS gauge's daily average. Views of 90 days or less also shade Long Pond's lowest to highest reading each day. Dots are readings published by the Town of Lakeville. The 7-day view shows hourly gauge readings. Pinch or double-tap to zoom in, then drag sideways to move.</p>
     <div class="lp-ctl">
       <span class="lp-seg" role="group" aria-label="Time range"><button type="button" data-days="0" aria-pressed="true">All</button><button type="button" data-days="gauge" aria-pressed="false">Since gauge</button><button type="button" data-days="365" aria-pressed="false">1 year</button><button type="button" data-days="90" aria-pressed="false">90 days</button><button type="button" data-days="30" aria-pressed="false">30 days</button><button type="button" data-days="7" aria-pressed="false">7 days</button></span>
       <label><input type="checkbox" class="lp-asw" checked> Show Assawompset Pond</label>
@@ -627,13 +627,15 @@ dash.draw('history',el=>{
   const [start,end]=shownSpan([from0,last],5*864e5),inside=(r)=>r.t>=start&&r.t<=end,len=end-start;
   // one gauge day beyond each edge, so lines run off the sides
   const d=all.g.filter(r=>r.t>=+start-864e5&&r.t<=+end+864e5),w=town?all.w.filter(r=>inside(r)&&(r.l!=null||(asw&&r.a!=null))):[];
-  const vs=[];d.forEach(r=>{if(r.lo!=null)vs.push(r.lo,r.hi);if(asw&&r.as!=null)vs.push(r.as)});w.forEach(r=>{if(r.l!=null)vs.push(r.l);if(asw&&r.a!=null)vs.push(r.a)});if(!vs.length)vs.push(52,54);const ext=d3.extent(vs);
-  legend(el,[['Long Pond gauge',c[0]],...(town?[['Long Pond, town',c[0],1]]:[]),...(asw?[['Assawompset gauge',c[1]],...(town?[['Assawompset, town',c[1],1]]:[])]:[])]);
+  // each day's low to high only where a day is wide enough to read
+  const range=len<=92*864e5;
+  const vs=[];d.forEach(r=>{if(range&&r.lo!=null)vs.push(r.lo,r.hi);if(r.avg!=null)vs.push(r.avg);if(asw&&r.as!=null)vs.push(r.as)});w.forEach(r=>{if(r.l!=null)vs.push(r.l);if(asw&&r.a!=null)vs.push(r.a)});if(!vs.length)vs.push(52,54);const ext=d3.extent(vs);
+  legend(el,[['Long Pond gauge',c[0]],...(range&&d.some(r=>r.lo!=null)?[['Long Pond, daily low to high',mix(c[0],25,'transparent')]]:[]),...(town?[['Long Pond, town',c[0],1]]:[]),...(asw?[['Assawompset gauge',c[1]],...(town?[['Assawompset, town',c[1],1]]:[])]:[])]);
   const f=frame(el,d3.scaleUtc().domain([start,end]),ext,`Pond levels from ${ext[0].toFixed(2)} to ${ext[1].toFixed(2)} feet`,null,d3.utcFormat(len>4*365*864e5?'%Y':len<=130*864e5?'%b %-d':'%b %Y'));
   const r0=len>6*365*864e5?1.3:len>2*365*864e5?1.9:2.8,dots=(key,col)=>f.plot.append('path').attr('d',w.filter(r=>r[key]!=null).map(r=>`M${f.x(r.t).toFixed(1)} ${f.y(r[key]).toFixed(1)}h0`).join('')).style('fill','none').style('stroke',col).style('stroke-width',r0*2).style('stroke-linecap','round').style('opacity',.6);
   const line=(key,col,wd)=>f.plot.append('path').attr('d',d3.line().defined(r=>r[key]!=null).x(r=>f.x(r.t)).y(r=>f.y(r[key]))(d)).style('fill','none').style('stroke',col).style('stroke-width',wd);
   if(asw){dots('a',c[1]);line('as',c[1],1.75)}
-  f.plot.append('path').attr('d',d3.area().defined(r=>r.lo!=null).x(r=>f.x(r.t)).y0(r=>f.y(r.lo)).y1(r=>f.y(r.hi))(d)).style('fill',c[0]).style('opacity',.22);
+  if(range)f.plot.append('path').attr('d',d3.area().defined(r=>r.lo!=null).x(r=>f.x(r.t)).y0(r=>f.y(r.lo)).y1(r=>f.y(r.hi))(d)).style('fill',c[0]).style('opacity',.22);
   dots('l',c[0]);line('avg',c[0],2);
   const gm=new Map(d.map(r=>[r.k,r])),wm=new Map(w.map(r=>[r.k,r]));
   const pts=[...new Set([...gm.keys(),...wm.keys()])].sort().map(k=>({k,t:parse(k)})).filter(inside),bis=d3.bisector(r=>r.t).center,df=d3.utcFormat('%a, %b %-d, %Y');
