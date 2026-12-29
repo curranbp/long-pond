@@ -165,7 +165,7 @@
       <div data-draw="sens" data-source="why">—</div>
       <h3>How the balance shifts with the seasons</h3>
       <p data-draw="seasonsay" data-source="season">—</p>
-      <p class="lp-sub">Size of each five-day effect by month, in feet. Rain is one inch falling at the start. Outflow and evaporation lower the pond. Levels are typical for the month from 2014 to now, and temperatures are the usual ones for the date. The bars show the middle 90% when the model is refitted 120 times on resampled two-week blocks of the record. They show how sure the fitted numbers are, not how much one year differs from another. Tap a month for its figures.</p>
+      <p class="lp-sub">Size of each five-day effect by month, in feet. Rain is one inch falling at the start. Outflow and evaporation lower the pond. Levels are typical for the month from 2014 to now, and temperatures are the usual ones for the date. The shading shows how much the answer moves when the model is refitted 120 times on resampled two-week blocks of the record. It is darkest where most refits agree and fades out at the edge of the middle 90%. It shows how sure the fitted numbers are, not how much one year differs from another. Tap a month for its figures.</p>
       <div data-draw="season" data-source="season"></div>
       <p style="margin-top:12px">The model has no separate winter or summer setting. The seasons enter only through water temperature and pond level. It was fitted to about two and a half years, so each season rests on two or three examples.</p>
       <h3>What it leaves out</h3>
@@ -298,7 +298,9 @@ dash.calc('season',{inputs:['levels','town'],title:'Model effects by month',desc
     const by=d3.rollup(all,v=>v.map(r=>r[1]),r=>+r[0].slice(5,7)-1,r=>r[0].slice(0,4)),fits=REFITS[i].map(([T,c,g,k,q,e])=>({ref:p.ref,T,c,g,k,q,e}));
     return {pond:p.pond,months:d3.range(12).filter(m=>by.has(m)).map(m=>{const y=[...by.get(m).values()],C=TERM.usual(2*Math.PI*(m+.5)/12),avg=(f)=>d3.mean(y,v=>d3.mean(v,f));
       const size=(p)=>({rain:avg(l=>TERM.rise(p,l))*(1-Math.exp(-120/p.T)),out:5*avg(l=>TERM.out(p,l)),evap:5*TERM.evap(p,C)}),many=fits.map(size),r={m,C,l:avg(l=>l),...size(p)};
-      for(const k of ['rain','out','evap']){r[k+'_lo']=d3.quantile(many,.05,x=>x[k]);r[k+'_hi']=d3.quantile(many,.95,x=>x[k])}
+      for(const k of ['rain','out','evap']){r[k+'_lo']=d3.quantile(many,.05,x=>x[k]);r[k+'_hi']=d3.quantile(many,.95,x=>x[k]);
+        // nested ranges, from the middle 90% in to the middle 10%, for the fading shade
+        r[k+'_fan']=d3.range(9).map(j=>[d3.quantile(many,.05+.05*j,x=>x[k]),d3.quantile(many,.95-.05*j,x=>x[k])])}
       r.evap_leads=d3.mean(many,x=>x.evap>x.out?1:0);return r})}})});
 dash.calc('overall_avg',{inputs:['levels'],title:'Average Long Pond gauge level',description:'Mean of the daily averages, in feet',
   fn:(levels)=>{const d=levels.filter(r=>r.long_pond_avg_ft);return d.length?Math.round(d.reduce((s,r)=>s+Number(r.long_pond_avg_ft),0)/d.length*100)/100:null}});
@@ -564,12 +566,12 @@ dash.draw('seasonsay',el=>{const s=dash.data('season').data;if(!s||!s[0].months.
 dash.draw('season',el=>{if(!el.clientWidth)return;el.replaceChildren();const s=dash.data('season').data;if(!s)return;
   legend(el,PARTS.map(([k,n,c])=>[k==='rain'?'One inch of rain':n,c]));const box=d3.select(el).append('div').attr('class','lp-two'),max=d3.max(s,q=>d3.max(q.months,r=>Math.max(r.rain_hi,r.out_hi,r.evap_hi)));
   const mid=(m)=>new Date(Date.UTC(2024,m,15)),nodes=s.map(q=>{const b=box.append('div');b.append('h4').text(NAME[q.pond]);return b.append('div').attr('class','lp-chart').style('min-height','0').node()});
-  s.forEach((q,i)=>{const f=frame(nodes[i],d3.scaleUtc().domain([+mid(0)-15*864e5,+mid(11)+15*864e5]),[0,max],`${NAME[q.pond]}: five-day effect of rain, outflow and evaporation by month`,q.months.map(r=>mid(r.m)),d3.utcFormat('%b'),270);
-    // each effect sits a little to one side, so the range bars do not cover each other
-    PARTS.forEach(([k,,c],j)=>{const X=r=>f.x(mid(r.m))+(j-1)*Math.min(6,f.W/70),cap=2.5;
-      f.plot.append('path').attr('d',q.months.map(r=>{const x=X(r),a=f.y(r[k+'_lo']),b=f.y(r[k+'_hi']);return a-b<1?'':`M${x} ${a}V${b}M${x-cap} ${a}h${2*cap}M${x-cap} ${b}h${2*cap}`}).join('')).style('fill','none').style('stroke',c).style('stroke-width',1.4).style('opacity',.75);
-      f.plot.append('path').attr('d',d3.line().x(X).y(r=>f.y(r[k])).curve(d3.curveMonotoneX)(q.months)).style('fill','none').style('stroke',c).style('stroke-width',2);
-      f.plot.append('g').selectAll('circle').data(q.months).join('circle').attr('cx',X).attr('cy',r=>f.y(r[k])).attr('r',2.8).style('fill',c)});
+  s.forEach((q,i)=>{const f=frame(nodes[i],d3.scaleUtc().domain([mid(0),mid(11)]),[0,max],`${NAME[q.pond]}: five-day effect of rain, outflow and evaporation by month`,q.months.map(r=>mid(r.m)),d3.utcFormat('%b'),270);
+    // nine ranges on top of each other: darkest where most refits agree, fading out to the edge of the middle 90%
+    const X=r=>f.x(mid(r.m));
+    PARTS.forEach(([k,,c])=>d3.range(9).forEach(j=>f.plot.append('path').attr('d',d3.area().x(X).y0(r=>f.y(r[k+'_fan'][j][0])).y1(r=>f.y(r[k+'_fan'][j][1])).curve(d3.curveMonotoneX)(q.months)).style('fill',c).style('opacity',.075)));
+    PARTS.forEach(([k,,c])=>{f.plot.append('path').attr('d',d3.line().x(X).y(r=>f.y(r[k])).curve(d3.curveMonotoneX)(q.months)).style('fill','none').style('stroke',c).style('stroke-width',2);
+      f.plot.append('g').selectAll('circle').data(q.months).join('circle').attr('cx',X).attr('cy',r=>f.y(r[k])).attr('r',2.5).style('fill',c)});
     hover(nodes[i],f,t=>{const r=q.months.reduce((a,b)=>Math.abs(mid(b.m)-t)<Math.abs(mid(a.m)-t)?b:a);return{t:mid(r.m),dots:PARTS.map(([k,,c])=>[r[k],c]),lines:[`${MON[r.m]}, usually ${r.l.toFixed(1)} ft, ${Math.round(r.C*1.8+32)}°F`,...PARTS.map(([k,n,c])=>[`${k==='rain'?'One inch of rain':n} ${r[k].toFixed(2)} ft (${r[k+'_lo'].toFixed(2)} to ${r[k+'_hi'].toFixed(2)})`,c])]}})})});
 dash.draw('coef',el=>{el.replaceChildren();const p=(t)=>d3.select(el).append('p').text(t);
   p('Level after h hours = present level + R × (1 − e^(−h/T)) − (O + E) × h/24');
