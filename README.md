@@ -1,6 +1,6 @@
 # Long Pond water level
 
-A single-page app showing water levels for Long Pond and Assawompset Pond (Freetown and Lakeville, Massachusetts). It opens with saved history and pulls new readings straight from USGS.
+A single-page app showing water levels for Long Pond and Assawompset Pond (Freetown and Lakeville, Massachusetts). It opens with saved history and pulls new readings from USGS and the rain forecast from the National Weather Service.
 
 ## Put it on your phone
 
