@@ -622,7 +622,7 @@ dash.draw('fcsay',el=>{const o=outlook();if(!o){el.textContent='There are not en
     :`${pond==='assawompset'&&o.week>4?`Near its peak, but it could still rise. After rain this heavy, Assawompset has often ended up above this estimate, so the likely range reaches ${d3.max(f,r=>r.hi).toFixed(2)} ft.`:'No further rise expected without more rain.'} The estimate for ${day(f[f.length-1].t)} is ${f[f.length-1].v.toFixed(2)} ft, ${Math.abs(cur.v-f[f.length-1].v)<.01?'about the same as':Math.abs(cur.v-f[f.length-1].v).toFixed(2)+(cur.v>f[f.length-1].v?' ft below':' ft above')} the ${cur.v.toFixed(2)} ft reading at ${at(cur.t)}. Highest in the last four days: ${was.v.toFixed(2)} ft at ${at(was.t)}.`)+(o.rain==null?'':` Rain in the 48 hours before that reading: ${o.rain.toFixed(2)} in.`)+(rising&&pond==='assawompset'&&o.week>4?' After rain this heavy, Assawompset has often kept rising above this estimate, so the likely range reaches higher.':'')});
 dash.draw('wxsay',el=>{const o=outlook();el.hidden=!o||!wxOn||(!WX&&!wxErr);if(el.hidden)return;const x=o.wx;if(!x){el.textContent=wxErr||'The saved rain forecast is too old to use. Get the latest data for a new one.';return}
   const day=d3.utcFormat('%a, %b %-d'),z=x.line[x.line.length-1],dry=o.f[o.f.length-1],cur=o.past[o.past.length-1],to=day(new Date(x.until-36e5)),inch=(v)=>`${v.toFixed(v<.95?2:1)} in`;let say;
-  if(!x.any)say=`Little or no rain is forecast through ${to}, so the estimate stays the same.`;
+  if(!x.any)say=`Little or no rain is forecast through ${to}, so both lines are the same.`;
   else{const by=d3.rollups(x.fall,v=>d3.sum(v,r=>r.v),r=>+d3.utcDay.floor(new Date(r.t-36e5))).sort((a,b)=>b[1]-a[1])[0],k=x.peak,up=k.v-cur.v>=.02&&k.v>x.line[0].v+.015;
     say=`About ${inch(x.inch)} of rain is forecast through ${to}${by[1]<x.inch*.95?`, most of it on ${day(new Date(by[0]))}`.replace('most of it',by[1]>x.inch*.5?'most of it':'the wettest part'):`, almost all of it on ${day(new Date(by[0]))}`}. ${up?`With that rain, ${NAME[pond]} would peak near ${k.v.toFixed(2)} ft on ${day(k.t)}, ${(k.v-cur.v).toFixed(2)} ft above the latest reading. Likely range: ${Math.max(k.lo,Math.min(cur.v,k.v)).toFixed(2)} to ${k.hi.toFixed(2)} ft.`:`Even with that rain, ${NAME[pond]} would not rise much above its present level.`} On ${day(z.t)} it would be at ${z.v.toFixed(2)} ft, ${(z.v-dry.v).toFixed(2)} ft higher than with no more rain.`}
   el.textContent=say+(x.snow>=.05?` Another ${inch(x.snow)}, measured as water, is forecast in freezing air and may fall as snow. It is not counted. It would raise the pond when it melts.`:'')+(wxErr?' '+wxErr:'')});
@@ -644,7 +644,7 @@ const asked=new Set(),flBtn=document.querySelectorAll('.lp-fl button');
 flBtn.forEach(b=>b.addEventListener('click',()=>{const n=b.dataset.flood;asked.has(n)?asked.delete(n):asked.add(n);dash.draw('forecast')}));
 const OLD='var(--w-rain)';
 // Measured and forecast rain under the levels, in six-hour bars
-function rainStrip(f,wx,start,end,halo,col){
+function rainStrip(f,wx,start,end,halo,col,now){
   const base=f.H-30,top=f.H-f.m.b+30,l=f.m.l,r=f.W-f.m.r,seen=wx.bars.filter(b=>b.t+216e5>+start&&b.t<+end),sum=b=>b.got+b.rain+b.snow,max=Math.max(.5,d3.max(seen,sum)||0),y=d3.scaleLinear().domain([0,max]).range([base,top+14]),px=(t)=>Math.max(l,Math.min(r,f.x(t)));
   const g=f.svg.append('g');g.append('text').attr('x',l).attr('y',top-8).text('Rain, inches in six hours');
   g.append('line').attr('x1',l).attr('x2',r).attr('y1',base).attr('y2',base).style('stroke','var(--cds-chart-reference)');
@@ -653,11 +653,12 @@ function rainStrip(f,wx,start,end,halo,col){
   seen.forEach(b=>{const a=px(b.t)+1,w=px(b.t+216e5)-1-a;if(w<=0)return;let at=0;[['got','var(--cds-chart-muted)'],['rain',col],['snow','none']].forEach(([k,c])=>{if(b[k]<.005)return;const y1=y(at+b[k]),h=Math.max(1.5,y(at)-y1);at+=b[k];
     const e=g.append('rect').attr('class','lp-bar-'+k).attr('x',a).attr('y',y1).attr('width',w).attr('height',h).style('fill',c);if(k==='snow')e.style('stroke',col).style('stroke-dasharray','2 2')})});
   const tag=(q)=>{const b=q.reduce((m,x)=>!m||sum(x)>sum(m)?x:m,null);if(b&&sum(b)>=.05)halo(g.append('text')).attr('x',Math.max(l+14,Math.min(r-14,(px(b.t)+px(b.t+216e5))/2))).attr('y',y(sum(b))-4).attr('text-anchor','middle').style('fill','var(--color-fg)').text(sum(b).toFixed(2))};
+  if(!wx.any&&wx.snow<.05){const a=px(+now),z=px(Math.min(wx.until,+end));if(z-a>118)[wx.inch<.005?'No rain forecast,':'Almost no rain,','so both lines match'].forEach((t,i)=>g.append('text').attr('class','lp-same').attr('x',(a+z)/2).attr('y',base-24+i*16).attr('text-anchor','middle').text(t))}
   tag(seen.filter(b=>b.rain+b.snow>0));tag(seen.filter(b=>b.got>0&&!(b.rain+b.snow>0)));
 }
 const rainLine=(wx,t)=>{if(!wx)return [];const b=wx.bars.find(b=>+t>b.t&&+t<=b.t+216e5),h=d3.utcFormat('%-I %p');if(!b)return +t>wx.until?['Rain not forecast yet']:[];const s=(v,n)=>v>=.005?`${n} ${v.toFixed(2)} in, ${h(new Date(b.t))} to ${h(new Date(b.t+216e5))}`:null;return [s(b.got,b.rain+b.snow>=.005?'Rain so far':'Rain'),s(b.rain,'Forecast rain'),s(b.snow,'Forecast snow, as water')].filter(Boolean)};
 dash.draw('forecast',el=>{el.replaceChildren();const o=outlook();if(!o||!el.clientWidth)return;gestures(el,FZ);
-  const c=[dash.colors[pond==='long'?0:1]],{f:q,past,old,wx}=o,wet=wx&&wx.any?wx.line:null,WET=dash.colors[2],lead=wet&&wx.peak.h>=4&&wx.peak.v>=q[0].v+.02&&wx.peak.v>o.peak.v+.015,peak=lead?wx.peak:o.peak,top=wet?q.map((r,i)=>({t:r.t,v:wet[i].v,hi:wet[i].hi})):q;
+  const c=[dash.colors[pond==='long'?0:1]],{f:q,past,old,wx}=o,wet=wx?wx.line:null,WET=dash.colors[2],lead=wet&&wx.any&&wx.peak.h>=4&&wx.peak.v>=q[0].v+.02&&wx.peak.v>o.peak.v+.015,peak=lead?wx.peak:o.peak,top=wet?q.map((r,i)=>({t:r.t,v:wet[i].v,hi:wet[i].hi})):q;
   FZ.full=[+past[0].t,+q[q.length-1].t];if(FZ.v)FZ.v=FZ.fit(FZ.v);
   const [start,end]=FZ.span().map(v=>new Date(v)),len=end-start,seen=r=>r.t>=+start-36e5&&r.t<=+end+36e5,rising=(o.rising||lead)&&peak.t>=start&&peak.t<=end;
   document.querySelectorAll('.lp-fzout,.lp-fzreset').forEach(b=>{b.disabled=!FZ.v});document.querySelectorAll('.lp-fzin').forEach(b=>{b.disabled=!!FZ.v&&len<=FZ.min*1.001});dash.draw('fznote');
@@ -674,9 +675,9 @@ dash.draw('forecast',el=>{el.replaceChildren();const o=outlook();if(!o||!el.clie
   // darkest along the estimate, fading to the edge of the 8-in-10 range
   FAN.forEach(w=>f.plot.append('path').attr('d',d3.area().x(r=>f.x(r.t)).y0(r=>f.y(r.v-(r.v-r.lo)*w)).y1((r,i)=>f.y(top[i].v+(top[i].hi-top[i].v)*w))(q)).style('fill',c[0]).style('opacity',.085));
   f.plot.append('path').attr('d',d3.line().defined(r=>r.v!=null).x(r=>f.x(r.t)).y(r=>f.y(r.v))(past)).style('fill','none').style('stroke',c[0]).style('stroke-width',2.25);
+  if(wet)f.plot.append('path').attr('d',d3.line().x(r=>f.x(r.t)).y(r=>f.y(r.v))(wet)).style('fill','none').style('stroke',WET).style('stroke-width',wx.any?2.5:6).style('stroke-linejoin','round');
+  if(wx)rainStrip(f,wx,start,end,halo,WET,q[0].t);
   f.plot.append('path').attr('d',d3.line().x(r=>f.x(r.t)).y(r=>f.y(r.v))(q)).style('fill','none').style('stroke','var(--color-fg)').style('stroke-width',2.75).style('stroke-linecap','round').style('stroke-dasharray','0.1 6');
-  if(wet)f.plot.append('path').attr('d',d3.line().x(r=>f.x(r.t)).y(r=>f.y(r.v))(wet)).style('fill','none').style('stroke',WET).style('stroke-width',2.5).style('stroke-linejoin','round');
-  if(wx)rainStrip(f,wx,start,end,halo,WET);
   if(old.length)f.plot.append('path').attr('d',d3.line().x(r=>f.x(r.t)).y(r=>f.y(r.v))(old)).style('fill','none').style('stroke',OLD).style('stroke-width',2.25).style('stroke-dasharray','6 3');
   const z=past[past.length-1];f.plot.append('circle').attr('cx',f.x(z.t)).attr('cy',f.y(z.v)).attr('r',4).style('fill',c[0]);
   if(rising){const X=f.x(peak.t),Y=f.y(peak.v);f.plot.append('circle').attr('cx',X).attr('cy',Y).attr('r',5).style('fill','var(--color-panel)').style('stroke',lead?WET:'var(--color-fg)').style('stroke-width',2);
