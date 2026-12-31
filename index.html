@@ -72,6 +72,16 @@
 .lp-fl button{all:unset;box-sizing:border-box;cursor:pointer;min-width:44px;height:44px;padding:0 14px;text-align:center;line-height:42px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);color:var(--color-fg)}
 .lp-fl button[aria-pressed=true]{background:#A91B16;border-color:#A91B16;color:#fff}
 .lp-fl button:disabled{cursor:default}
+.lp-wx{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:0 0 var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.lp-wx[hidden]{display:none}
+.lp-sw{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);color:var(--color-fg);cursor:pointer}
+.lp-sw i{position:relative;width:40px;height:24px;border-radius:12px;background:var(--color-fg-muted);transition:background .15s}
+.lp-sw i::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.lp-sw[aria-checked=true] i{background:#3f7a24}
+.lp-sw[aria-checked=true] i::after{left:19px}
+.lp-sw:disabled{cursor:default;opacity:.6}
+.lp-sw:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+.lp-fc[hidden]{display:none}
 .lp-fl button:focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
 .lp-pond{display:flex;border-bottom:1px solid var(--color-border-line);margin-top:8px}
 .lp-pond button{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:0 14px;display:flex;align-items:center;color:var(--color-fg-muted);border-bottom:3px solid transparent;margin-bottom:-1px}
@@ -148,8 +158,10 @@
     <div class="lp-pond" role="group" aria-label="Prediction views"><button type="button" data-pond="long" aria-pressed="true">Long Pond</button><button type="button" data-pond="assawompset" aria-pressed="false"><span>Assawompset<span class="lp-wide"> Pond</span></span></button><button type="button" data-pond="how" aria-pressed="false">How it works</button></div>
     <div id="fc-plot">
     <p class="lp-fc" data-draw="fcsay" data-source="forecast">—</p>
-    <p class="lp-sub">Feet (NAVD88). The solid line is hourly gauge readings. The dotted line is the hour-by-hour estimate if no more rain falls. It allows for rain still on its way in, outflow and seepage, and evaporation. The shading fades out toward the edge of the range that held about 8 in 10 past cases. The dashed line is what was predicted 12 hours ago. Touch the chart for every value at that time. Pinch or double-tap to zoom in, then drag sideways to move, or press and hold for the values. This is not an official forecast.</p>
+    <p class="lp-fc" data-draw="wxsay" role="status" hidden>—</p>
+    <p class="lp-sub">Feet (NAVD88). The solid line is hourly gauge readings. The dotted line is the hour-by-hour estimate if no more rain falls. It allows for rain still on its way in, outflow and seepage, and evaporation. The green line adds the rain in the National Weather Service forecast, and the bars below show when it is expected. The shading fades out toward the edge of the range that held about 8 in 10 past cases, and it is wider with forecast rain because the amount could be off by half. The dashed line is what was predicted 12 hours ago. Touch the chart for every value at that time. Pinch or double-tap to zoom in, then drag sideways to move, or press and hold for the values. This is not an official forecast.</p>
     <div class="lp-fl" role="group" aria-label="Flood levels to show"><span>Show flood level</span><button type="button" data-flood="10-year" aria-pressed="false">10-year</button><button type="button" data-flood="50-year" aria-pressed="false">50-year</button><button type="button" data-flood="100-year" aria-pressed="false">100-year</button></div>
+    <div class="lp-wx"><button type="button" class="lp-sw" role="switch" aria-checked="true" disabled><i></i><span>Rain forecast<span data-draw="wxstate"></span></span></button><span data-draw="wxnote"></span></div>
     <div class="lp-zoom" role="group" aria-label="Zoom the prediction"><button type="button" class="lp-sign lp-fzout" aria-label="Zoom out" disabled>−</button><button type="button" class="lp-sign lp-fzin" aria-label="Zoom in">+</button><button type="button" class="lp-fz12">Last 12 hours</button><button type="button" class="lp-fzreset" disabled>Reset zoom</button><span data-draw="fznote" role="status">—</span></div>
     <div class="lp-chart lp-zoomable" data-draw="forecast" data-source="recent forecast"></div>
     <h3 class="lp-chk">Measured against predicted, last 12 hours</h3>
@@ -184,8 +196,16 @@
       <p>Including evaporation cuts the summer miss by more than half. Air and water temperature rise and fall together, so they do about equally well. Water temperature is used because it is the pond's surface that evaporates.</p>
       <p>With the water at 77°F, the fitted loss is about 0.24 inches a day at Long Pond and 0.40 at Assawompset. The Assawompset figure looks too high for evaporation alone. It may include water pumped for supply, which the gauge cannot separate.</p>
       <p class="lp-sub">Tested December 29, 2026, on readings since August 2024, when the station began recording air temperature. These figures do not update.</p>
+      <h3>Rain in the forecast</h3>
+      <p>The green line adds rain that has not fallen yet. Each inch lifts either pond by about a tenth of a foot almost at once. The rest drains in over the following days, the same way as rain that has already fallen. Snow is left out, because it raises the pond only when it melts.</p>
+      <p>This was tested on past rains as if each one had been forecast perfectly. A real forecast also gets the amount and timing wrong, so expect larger misses than these.</p>
+      <table><thead><tr><th scope="col">Average miss after five days, 1 to 2 inches of rain</th><th scope="col">Long Pond</th><th scope="col">Assawompset</th></tr></thead><tbody>
+        <tr><th scope="row">Rain ignored</th><td>0.22&nbsp;ft</td><td>0.20&nbsp;ft</td></tr>
+        <tr><th scope="row">Rain included</th><td>0.08&nbsp;ft</td><td>0.07&nbsp;ft</td></tr>
+      </tbody></table>
+      <p class="lp-sub">Tested December 30, 2026, on readings since June 2024. No tested rain of this size began with Long Pond above 55 ft or Assawompset above 54 ft, so treat the green line with more care when the ponds are that high.</p>
       <h3>What it leaves out</h3>
-      <p>Rain in the forecast, snowmelt, frozen ground, wind, humidity, and water drawn for supply. Plants taking up water in summer, and any steady loss when the pond is low, end up counted as evaporation, so read that share as warm-weather losses in general.</p>
+      <p>Snowmelt, frozen ground, wind, humidity, and water drawn for supply. Plants taking up water in summer, and any steady loss when the pond is low, end up counted as evaporation, so read that share as warm-weather losses in general.</p>
       <details><summary>The equation and fitted numbers</summary><div data-draw="coef">—</div></details>
     </div>
   </details>
@@ -233,6 +253,7 @@
     <h2>Where the data comes from</h2>
     <dl>
       <dt>Rainfall and water temperature</dt><dd>U.S. Geological Survey (USGS) station at the <a href="https://waterdata.usgs.gov/monitoring-location/USGS-415026070563603/" target="_blank" rel="noopener">Assawompset Pond pumphouse, station 415026070563603</a>. Used for the five-day prediction.</dd>
+      <dt>Rain forecast</dt><dd><a href="https://www.weather.gov/box/" target="_blank" rel="noopener">National Weather Service, Boston office</a>, forecast for the area over the ponds. Used for the green line in the five-day prediction.</dd>
       <dt>Long Pond level, June 2024 to now</dt><dd>USGS gauge at <a href="https://waterdata.usgs.gov/monitoring-location/USGS-414945070560301/" target="_blank" rel="noopener">Parkhurst Drive, station 414945070560301</a>.</dd>
       <dt>Assawompset Pond level, June 2024 to now</dt><dd>USGS gauge at the <a href="https://waterdata.usgs.gov/monitoring-location/USGS-415026070563603/" target="_blank" rel="noopener">Assawompset Pond pumphouse, station 415026070563603</a>.</dd>
       <dt>Older levels, 2010 to June 2024</dt><dd><a href="https://www.lakevillema.org/639/Assawompset-Pond-Levels" target="_blank" rel="noopener">Town of Lakeville pond level files</a>, with readings supplied by Taunton's water department.</dd>
@@ -399,18 +420,46 @@ function build(rows){
   if(old.lo_ft&&Number(old.lo_ft)<=lo[0])lo=[Number(old.lo_ft),old.lo_time];
   return {n,rec:{recent,days:[...keep.values()].sort().join(';'),latest_ft:lat[0].toFixed(2),latest_time:lat[1],hi_ft:hi[0].toFixed(2),hi_time:hi[1],lo_ft:lo[0].toFixed(2),lo_time:lo[1],pulled:local(new Date().toISOString())}};
 }
+// Rain forecast. WX is {issued, until, got, hours:[[local hour ending, inches, 1 if cold enough for snow]]}, or null.
+let WX=null,wxErr='',wxOn=true;
+const wxSpan=(v)=>{const [a,d]=v.split('/'),m=/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/.exec(d||'');if(!m)return null;const s=Date.parse(a),n=Math.max(1,Math.round((+(m[1]||0))*24+(+(m[2]||0))+(+(m[3]||0))/60));return Number.isFinite(s)?[s,n]:null};
+function wxRead(j){
+  const p=j&&j.properties,q=p&&p.quantitativePrecipitation,list=q&&q.values;if(!Array.isArray(list)||!list.length)throw new Error('empty');
+  const per=/:in/.test(q.uom||'')?1:/:m$/.test(q.uom||'')?39.3701:1/25.4,cold=new Map(),hours=new Map();let until=0;
+  for(const x of (p.temperature&&p.temperature.values)||[]){const z=wxSpan(x.validTime);if(!z||x.value==null)continue;const C=/degF/.test(p.temperature.uom||'')?(x.value-32)/1.8:+x.value;for(let i=1;i<=z[1];i++)cold.set(z[0]+i*36e5,C)}
+  // each period's rain is spread evenly over its hours
+  for(const x of list){const z=wxSpan(x.validTime),v=Number(x.value);if(!z||x.value==null||!(v>=0)||v*per>20)continue;
+    for(let i=1;i<=z[1];i++){const t=z[0]+i*36e5;hours.set(t,[local(new Date(t).toISOString()),Math.round(v*per/z[1]*1e4)/1e4,(cold.get(t)??9)<=.5?1:0]);if(t>until)until=t}}
+  if(!hours.size)throw new Error('empty');
+  return {issued:p.updateTime&&Number.isFinite(Date.parse(p.updateTime))?local(new Date(p.updateTime).toISOString()):'',until:local(new Date(until).toISOString()),got:Date.now(),hours:[...hours].sort((a,b)=>a[0]-b[0]).map(x=>x[1])};
+}
 const done=(b)=>say(`Up to date. Latest Long Pond reading: ${b.rec.latest_ft} ft on ${d3.utcFormat('%b %-d at %-I:%M %p')(d3.utcParse('%Y-%m-%dT%H:%M')(b.rec.latest_time))}.`);
 
+// Rain forecast from the National Weather Service for the grid square over the ponds. A failure never holds up the USGS readings.
+const WXKEY='longpond-wx',WXAT='https://api.weather.gov/gridpoints/BOX/80,76';
+try{const x=JSON.parse(localStorage.getItem(WXKEY));if(x&&Array.isArray(x.hours)&&x.until)WX=x}catch(e){}
+try{wxOn=localStorage.getItem('longpond-wx-on')!=='0'}catch(e){}
+const wxShow=()=>swShow();
+async function getJSON(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(u,{signal:c.signal,headers:{Accept:'application/geo+json'}});if(!r.ok){const e=new Error('http');e.code=r.status;throw e}return await r.json()}finally{clearTimeout(t)}}
+async function wxPull(){
+  try{let j;try{j=await getJSON(WXAT)}catch(e){
+      if(e.code===404){const p=await getJSON('https://api.weather.gov/points/41.8,-70.95');const u=p.properties.forecastGridData;if(!/^https:\/\/api\.weather\.gov\//.test(u))throw e;j=await getJSON(u)}
+      else{await new Promise(r=>setTimeout(r,2500));j=await getJSON(WXAT)}}
+    WX=wxRead(j);wxErr='';try{localStorage.setItem(WXKEY,JSON.stringify(WX))}catch(e){}
+  }catch(e){wxErr=WX&&Date.now()-WX.got<36*36e5?'A newer rain forecast could not be loaded, so this uses the last one saved.':'The rain forecast could not be loaded, so only the estimate with no more rain is shown.'}
+  wxShow();
+}
+setTimeout(wxShow);
 let busy=false;
 async function pull(auto){
-  if(busy)return;busy=true;const bs=document.querySelectorAll('.lp-pull');bs.forEach(b=>{b.disabled=true});say('Contacting USGS…');
+  if(busy)return;busy=true;const bs=document.querySelectorAll('.lp-pull');bs.forEach(b=>{b.disabled=true});say('Contacting USGS…');const sky=wxPull();
   try{let next=url('json');const rows=[];
     for(let i=0;next&&i<20;i++){const r=await fetch(next);if(!r.ok)throw new Error(r.status===429?'USGS is limiting requests right now. Try again in a few minutes.':'USGS answered with an error ('+r.status+'). Try again later.');
       const j=await r.json();j.features.forEach(f=>rows.push([f.properties.monitoring_location_id,f.properties.time,f.properties.value,f.properties.parameter_code]));
       const l=(j.links||[]).find(l=>l.rel==='next');next=j.features.length>=50000&&l?l.href:null}
     const b=build(rows);window.LPSAVE(b.rec);done(b);
   }catch(e){say(e instanceof TypeError?'USGS could not be reached. Showing the data saved so far.':e.message)}
-  busy=false;bs.forEach(b=>{b.disabled=false});
+  await sky;busy=false;bs.forEach(b=>{b.disabled=false});
 }
 document.querySelectorAll('.lp-pull').forEach(b=>b.addEventListener('click',()=>pull()));
 setTimeout(pull,300);
@@ -476,8 +525,8 @@ const load=(el)=>{const g=dash.data('levels'),t=dash.data('town');el.replaceChil
   const v={g:g.data.map(r=>({k:r.date,t:parse(r.date),avg:num(r.long_pond_avg_ft),lo:num(r.long_pond_low_ft),hi:num(r.long_pond_high_ft),as:num(r.assawompset_avg_ft)})),
     w:t.data.map(r=>({k:r.date,t:parse(r.date),l:num(r.long_pond_ft),a:num(r.assawompset_ft)}))};kept={a:g.data,b:t.data,v};return v};
 const legend=(el,items)=>{const k=d3.select(el).append('div').attr('class','lp-key');items.forEach(([n,c,dot])=>{const s=k.append('span');s.append('i').attr('class',dot?'dot':null).style('background',c);s.append('span').text(n)})};
-function frame(el,x0,ext,label,ticks,fmt,H=360){
-  const W=Math.max(260,el.clientWidth),m={t:10,r:14,b:28,l:46};
+function frame(el,x0,ext,label,ticks,fmt,H=360,foot=0){
+  const W=Math.max(260,el.clientWidth),m={t:10,r:14,b:28+foot,l:46};
   const svg=d3.select(el).append('svg').attr('viewBox',`0 0 ${W} ${H}`).attr('role','img').attr('aria-label',label);
   const x=x0.range([m.l,W-m.r]),y=d3.scaleLinear().domain(ext).nice(6).range([H-m.b,m.t]);
   y.ticks(6).forEach(v=>{svg.append('line').attr('x1',m.l).attr('x2',W-m.r).attr('y1',y(v)).attr('y2',y(v)).style('stroke','var(--cds-chart-grid)');
@@ -525,9 +574,10 @@ function week(el){
 }
 // The dotted estimate, its highest hour, and whether the pond is still rising
 let pond='long';
+const NAME={long:'Long Pond',assawompset:'Assawompset Pond'};
 const pondBtn=document.querySelectorAll('.lp-pond button');
 pondBtn.forEach(b=>b.addEventListener('click',()=>{const how=b.dataset.pond==='how';pondBtn.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.getElementById('fc-plot').hidden=how;document.getElementById('fc-how').hidden=!how;
-  if(how){dash.draw('season');return}pond=b.dataset.pond;dash.draw('fcsay');dash.draw('check');dash.draw('checktable');dash.draw('forecast')}));
+  if(how){dash.draw('season');return}pond=b.dataset.pond;dash.draw('fcsay');dash.draw('wxsay');dash.draw('check');dash.draw('checktable');dash.draw('forecast')}));
 // Zoom of the prediction: v is the shown span in ms, null for all of it
 const FZ={full:[0,1],min:6*36e5,v:null,f:null,tip:null,raf:0,view:()=>FZ.v,span:()=>FZ.v||FZ.full,
   fit(v){const [a,b]=FZ.full,n=Math.max(FZ.min,v[1]-v[0]);if(n>=(b-a)*.999)return null;const x=Math.max(a,Math.min(b-n,v[0]+(v[1]-v[0]-n)/2));return [x,x+n]},
@@ -540,6 +590,21 @@ document.querySelectorAll('.lp-fz12').forEach(b=>b.addEventListener('click',()=>
 dash.draw('fznote',el=>{const f=d3.utcFormat('%b %-d, %-I %p');el.textContent=FZ.v?`${f(new Date(FZ.v[0]))} to ${f(new Date(FZ.v[1]))}`:''});
 // How past misses are spread inside the 8-in-10 range, from the edge inward
 const FAN=[1,.74,.595,.465,.355,.26,.17,.09];
+// Rain that has not fallen yet. quick: feet the pond rises at once for each inch, on top of the slow part in TERM. dn, up: how far off, as a share
+// of the added rise, once the forecast amount may be wrong by half. From rains of June 2024 to December 2026.
+const AHEAD={long:{quick:.0952,dn:.8,up:.68},assawompset:{quick:.0904,dn:.62,up:.62}};
+function rainAhead(f,read,pt){
+  if(!WX||!wxOn||Date.now()-WX.got>36*36e5)return null;
+  const t0=+f[0].t,end=+f[f.length-1].t,p=MODEL.find(m=>m.pond===pond),A=AHEAD[pond],rise=TERM.rise(p,f[0].v),all=WX.hours.map(x=>({t:+pt(x[0]),v:x[1],snow:x[2]})).filter(x=>x.t>t0&&x.t<=end),until=Math.min(end,+pt(WX.until));
+  if(until<=t0+6*36e5)return null;
+  const fall=all.filter(x=>!x.snow&&x.v>0),inch=d3.sum(fall,x=>x.v),snow=d3.sum(all.filter(x=>x.snow),x=>x.v);
+  const line=f.map(r=>{let y=0;for(const x of fall)if(x.t<=+r.t)y+=x.v*(A.quick+rise*(1-Math.exp(-((+r.t-x.t)/36e5+.5)/p.T)));
+    return {t:r.t,h:r.h,add:y,v:r.v+y,lo:r.v+y-Math.hypot(r.v-r.lo,A.dn*y),hi:r.v+y+Math.hypot(r.hi-r.v,A.up*y)}});
+  // six-hour totals, on the same periods the Weather Service uses, for measured and forecast rain
+  const S=6*36e5,sh=5*36e5,bin=new Map(),put=(t,k,v)=>{const b=Math.floor((t+sh-36e5)/S)*S-sh,x=bin.get(b)||{t:b,got:0,rain:0,snow:0};x[k]+=v;bin.set(b,x)};
+  read.forEach(r=>{const t=+pt(r.time_local);if(r.rain_in!=null&&t<=t0&&t>t0-4*864e5)put(t,'got',+r.rain_in)});all.forEach(x=>put(x.t,x.snow?'snow':'rain',x.v));
+  return {inch,snow,until,line,any:inch>=.05,bars:[...bin.values()].sort((a,b)=>a.t-b.t),fall,peak:line.reduce((a,b)=>b.v>a.v?b:a)};
+}
 const outlook=()=>{const g=dash.data('forecast'),q=dash.data('recent');if(g.status!=='ok'||q.status!=='ok'||!g.data||!q.data)return null;
   const key=pond==='long'?'long_pond_ft':'assawompset_ft',mine=g.data.filter(r=>r.pond===pond&&r.run==='now');if(!mine.length)return null;
   const pt=d3.utcParse('%Y-%m-%dT%H:%M'),f=mine.map(r=>({t:pt(r.time_local),h:+r.hours_ahead,v:+r.level_ft,lo:+r.low_ft,hi:+r.high_ft}));
@@ -549,11 +614,22 @@ const outlook=()=>{const g=dash.data('forecast'),q=dash.data('recent');if(g.stat
   const old=g.data.filter(r=>r.pond===pond&&r.run!=='now').map(r=>({t:pt(r.time_local),h:+r.hours_ahead,v:+r.level_ft,lo:+r.low_ft,hi:+r.high_ft}));
   const week=d3.sum(q.data.filter(r=>r.rain_in!=null&&pt(r.time_local)>f[0].t-168*36e5&&pt(r.time_local)<=f[0].t),r=>+r.rain_in);
   const since=d3.sum(q.data.filter(r=>r.rain_in!=null&&pt(r.time_local)>f[0].t-12*36e5&&pt(r.time_local)<=f[0].t),r=>+r.rain_in);
-  return {old,since,week,rain,f,past,peak,was,rising:peak.h>=4&&peak.v-f[0].v>=.015&&peak.v>was.v-.02}};
+  const wx=rainAhead(f,q.data,pt);
+  return {wx,old,since,week,rain,f,past,peak,was,rising:peak.h>=4&&peak.v-f[0].v>=.015&&peak.v>was.v-.02}};
 dash.draw('fcsay',el=>{const o=outlook();if(!o){el.textContent='There are not enough recent hourly readings for an estimate. Get the most recent data first.';return}
   const {f,peak,was,rising}=o,day=d3.utcFormat('%a, %b %-d'),part=(t)=>{const h=t.getUTCHours();return h<5?'early on ':h<12?'on the morning of ':h<17?'on the afternoon of ':'on the evening of '},at=d3.utcFormat('%-I %p on %a, %b %-d'),cur=o.past[o.past.length-1];
-  el.textContent=(rising?`Peak: about ${peak.v.toFixed(2)} ft ${part(peak.t)}${day(peak.t)}, give or take a day. That is ${Math.max(0,peak.v-cur.v).toFixed(2)} ft above the ${cur.v.toFixed(2)} ft reading at ${at(cur.t)}. Likely range: ${Math.max(cur.v,peak.lo).toFixed(2)} to ${peak.hi.toFixed(2)} ft.`
+  el.textContent=(rising?`Peak${o.wx&&o.wx.any?" if no more rain falls":""}: about ${peak.v.toFixed(2)} ft ${part(peak.t)}${day(peak.t)}, give or take a day. That is ${Math.max(0,peak.v-cur.v).toFixed(2)} ft above the ${cur.v.toFixed(2)} ft reading at ${at(cur.t)}. Likely range: ${Math.max(cur.v,peak.lo).toFixed(2)} to ${peak.hi.toFixed(2)} ft.`
     :`${pond==='assawompset'&&o.week>4?`Near its peak, but it could still rise. After rain this heavy, Assawompset has often ended up above this estimate, so the likely range reaches ${d3.max(f,r=>r.hi).toFixed(2)} ft.`:'No further rise expected without more rain.'} The estimate for ${day(f[f.length-1].t)} is ${f[f.length-1].v.toFixed(2)} ft, ${Math.abs(cur.v-f[f.length-1].v)<.01?'about the same as':Math.abs(cur.v-f[f.length-1].v).toFixed(2)+(cur.v>f[f.length-1].v?' ft below':' ft above')} the ${cur.v.toFixed(2)} ft reading at ${at(cur.t)}. Highest in the last four days: ${was.v.toFixed(2)} ft at ${at(was.t)}.`)+(o.rain==null?'':` Rain in the 48 hours before that reading: ${o.rain.toFixed(2)} in.`)+(rising&&pond==='assawompset'&&o.week>4?' After rain this heavy, Assawompset has often kept rising above this estimate, so the likely range reaches higher.':'')});
+dash.draw('wxsay',el=>{const o=outlook();el.hidden=!o||!wxOn||(!WX&&!wxErr);if(el.hidden)return;const x=o.wx;if(!x){el.textContent=wxErr||'The saved rain forecast is too old to use. Get the latest data for a new one.';return}
+  const day=d3.utcFormat('%a, %b %-d'),z=x.line[x.line.length-1],dry=o.f[o.f.length-1],cur=o.past[o.past.length-1],to=day(new Date(x.until-36e5)),inch=(v)=>`${v.toFixed(v<.95?2:1)} in`;let say;
+  if(!x.any)say=`Little or no rain is forecast through ${to}, so the estimate stays the same.`;
+  else{const by=d3.rollups(x.fall,v=>d3.sum(v,r=>r.v),r=>+d3.utcDay.floor(new Date(r.t-36e5))).sort((a,b)=>b[1]-a[1])[0],k=x.peak,up=k.v-cur.v>=.02&&k.v>x.line[0].v+.015;
+    say=`About ${inch(x.inch)} of rain is forecast through ${to}${by[1]<x.inch*.95?`, most of it on ${day(new Date(by[0]))}`.replace('most of it',by[1]>x.inch*.5?'most of it':'the wettest part'):`, almost all of it on ${day(new Date(by[0]))}`}. ${up?`With that rain, ${NAME[pond]} would peak near ${k.v.toFixed(2)} ft on ${day(k.t)}, ${(k.v-cur.v).toFixed(2)} ft above the latest reading. Likely range: ${Math.max(k.lo,Math.min(cur.v,k.v)).toFixed(2)} to ${k.hi.toFixed(2)} ft.`:`Even with that rain, ${NAME[pond]} would not rise much above its present level.`} On ${day(z.t)} it would be at ${z.v.toFixed(2)} ft, ${(z.v-dry.v).toFixed(2)} ft higher than with no more rain.`}
+  el.textContent=say+(x.snow>=.05?` Another ${inch(x.snow)}, measured as water, is forecast in freezing air and may fall as snow. It is not counted. It would raise the pond when it melts.`:'')+(wxErr?' '+wxErr:'')});
+dash.draw('wxnote',el=>{const p=d3.utcParse('%Y-%m-%dT%H:%M'),at=d3.utcFormat('%a, %b %-d, %-I %p');el.textContent=WX&&wxOn?`${WX.issued?`National Weather Service, updated ${d3.utcFormat('%b %-d, %-I:%M %p')(p(WX.issued))}. `:''}Rain is forecast through ${at(p(WX.until))}. After that, none is assumed.`:''});
+const swBtn=document.querySelectorAll('.lp-sw'),swShow=()=>{swBtn.forEach(b=>{b.disabled=!WX;b.setAttribute('aria-checked',String(!!WX&&wxOn))});['wxstate','wxnote','fcsay','wxsay','forecast'].forEach(n=>dash.draw(n))};
+dash.draw('wxstate',el=>{el.textContent=WX?wxOn?': on':': off':wxErr?': not available':': loading…'});
+swBtn.forEach(b=>b.addEventListener('click',()=>{wxOn=!wxOn;try{localStorage.setItem('longpond-wx-on',wxOn?'1':'0')}catch(e){}swShow()}));
 // Predicted 12 hours ago against measured since, hour by hour
 const compare=()=>{const o=outlook();if(!o||!o.old.length)return null;const m=new Map(o.past.map(r=>[+r.t,r.v])),rows=o.old.slice(1).filter(r=>m.has(+r.t)).map(r=>({...r,m:m.get(+r.t)}));return rows.length?{o,rows}:null};
 const off=(d)=>Math.abs(d)<.005?'0.00':(d>0?'+':'−')+Math.abs(d).toFixed(2);
@@ -567,36 +643,51 @@ dash.draw('checktable',el=>{el.replaceChildren();const c=compare();if(!c)return;
 const asked=new Set(),flBtn=document.querySelectorAll('.lp-fl button');
 flBtn.forEach(b=>b.addEventListener('click',()=>{const n=b.dataset.flood;asked.has(n)?asked.delete(n):asked.add(n);dash.draw('forecast')}));
 const OLD='var(--w-rain)';
+// Measured and forecast rain under the levels, in six-hour bars
+function rainStrip(f,wx,start,end,halo,col){
+  const base=f.H-30,top=f.H-f.m.b+30,l=f.m.l,r=f.W-f.m.r,seen=wx.bars.filter(b=>b.t+216e5>+start&&b.t<+end),sum=b=>b.got+b.rain+b.snow,max=Math.max(.5,d3.max(seen,sum)||0),y=d3.scaleLinear().domain([0,max]).range([base,top+14]),px=(t)=>Math.max(l,Math.min(r,f.x(t)));
+  const g=f.svg.append('g');g.append('text').attr('x',l).attr('y',top-8).text('Rain, inches in six hours');
+  g.append('line').attr('x1',l).attr('x2',r).attr('y1',base).attr('y2',base).style('stroke','var(--cds-chart-reference)');
+  if(wx.until<+end){const X=px(wx.until);g.append('rect').attr('x',X).attr('y',top+2).attr('width',r-X).attr('height',base-top-2).style('fill','var(--cds-chart-grid)').style('opacity',.6);
+    if(r-X>84)g.append('text').attr('x',(X+r)/2).attr('y',base-14).attr('text-anchor','middle').text('Not forecast yet')}
+  seen.forEach(b=>{const a=px(b.t)+1,w=px(b.t+216e5)-1-a;if(w<=0)return;let at=0;[['got','var(--cds-chart-muted)'],['rain',col],['snow','none']].forEach(([k,c])=>{if(b[k]<.005)return;const y1=y(at+b[k]),h=Math.max(1.5,y(at)-y1);at+=b[k];
+    const e=g.append('rect').attr('class','lp-bar-'+k).attr('x',a).attr('y',y1).attr('width',w).attr('height',h).style('fill',c);if(k==='snow')e.style('stroke',col).style('stroke-dasharray','2 2')})});
+  const tag=(q)=>{const b=q.reduce((m,x)=>!m||sum(x)>sum(m)?x:m,null);if(b&&sum(b)>=.05)halo(g.append('text')).attr('x',Math.max(l+14,Math.min(r-14,(px(b.t)+px(b.t+216e5))/2))).attr('y',y(sum(b))-4).attr('text-anchor','middle').style('fill','var(--color-fg)').text(sum(b).toFixed(2))};
+  tag(seen.filter(b=>b.rain+b.snow>0));tag(seen.filter(b=>b.got>0&&!(b.rain+b.snow>0)));
+}
+const rainLine=(wx,t)=>{if(!wx)return [];const b=wx.bars.find(b=>+t>b.t&&+t<=b.t+216e5),h=d3.utcFormat('%-I %p');if(!b)return +t>wx.until?['Rain not forecast yet']:[];const s=(v,n)=>v>=.005?`${n} ${v.toFixed(2)} in, ${h(new Date(b.t))} to ${h(new Date(b.t+216e5))}`:null;return [s(b.got,b.rain+b.snow>=.005?'Rain so far':'Rain'),s(b.rain,'Forecast rain'),s(b.snow,'Forecast snow, as water')].filter(Boolean)};
 dash.draw('forecast',el=>{el.replaceChildren();const o=outlook();if(!o||!el.clientWidth)return;gestures(el,FZ);
-  const c=[dash.colors[pond==='long'?0:1]],{f:q,past,peak,old}=o;
+  const c=[dash.colors[pond==='long'?0:1]],{f:q,past,old,wx}=o,wet=wx&&wx.any?wx.line:null,WET=dash.colors[2],lead=wet&&wx.peak.h>=4&&wx.peak.v>=q[0].v+.02&&wx.peak.v>o.peak.v+.015,peak=lead?wx.peak:o.peak,top=wet?q.map((r,i)=>({t:r.t,v:wet[i].v,hi:wet[i].hi})):q;
   FZ.full=[+past[0].t,+q[q.length-1].t];if(FZ.v)FZ.v=FZ.fit(FZ.v);
-  const [start,end]=FZ.span().map(v=>new Date(v)),len=end-start,seen=r=>r.t>=+start-36e5&&r.t<=+end+36e5,rising=o.rising&&peak.t>=start&&peak.t<=end;
+  const [start,end]=FZ.span().map(v=>new Date(v)),len=end-start,seen=r=>r.t>=+start-36e5&&r.t<=+end+36e5,rising=(o.rising||lead)&&peak.t>=start&&peak.t<=end;
   document.querySelectorAll('.lp-fzout,.lp-fzreset').forEach(b=>{b.disabled=!FZ.v});document.querySelectorAll('.lp-fzin').forEach(b=>{b.disabled=!!FZ.v&&len<=FZ.min*1.001});dash.draw('fznote');
-  const vs=[...past.filter(seen).map(r=>r.v),...q.filter(seen).flatMap(r=>[r.lo,r.hi]),...old.filter(seen).map(r=>r.v)];if(!vs.length)return;
+  const vs=[...past.filter(seen).map(r=>r.v),...q.filter(seen).map(r=>r.lo),...top.filter(seen).map(r=>r.hi),...old.filter(seen).map(r=>r.v)];if(!vs.length)return;
   const gap=Math.max(0,.1-(d3.max(vs)-d3.min(vs)))/2,lo=d3.min(vs)-gap,hi=d3.max(vs)+gap;
   const three=(pond==='long'?FLOOD:FLOOD_A).filter(m=>m[1]!=='500-year'),want=three.filter(m=>asked.has(m[1])).map(m=>m[0]),pad=Math.max(.05,(hi-lo)*.04);
   const ext=[Math.min(lo,...want.map(v=>v-pad)),Math.max(rising?hi+(hi-lo)*.17:hi,...want.map(v=>v+pad))];
-  legend(el,[['Gauge readings',c[0]],['Estimate, no more rain','repeating-linear-gradient(90deg,var(--color-fg) 0 3px,transparent 3px 6px)'],['Likely range',`linear-gradient(90deg,${mix(c[0],12,'transparent')},${mix(c[0],60,'transparent')},${mix(c[0],12,'transparent')})`],...(old.length?[['Predicted 12 hours ago',`repeating-linear-gradient(90deg,${OLD} 0 6px,transparent 6px 9px)`]]:[])]);
-  const f=frame(el,d3.scaleUtc().domain([start,end]),ext,`${pond==='long'?'Long Pond':'Assawompset Pond'} hourly readings and five-day estimate. ${rising?`Predicted peak ${peak.v.toFixed(2)} feet on ${d3.utcFormat('%B %-d')(peak.t)}`:o.rising?'':'No further rise expected'}`,len<4*864e5?null:d3.utcDays(d3.utcDay.ceil(start),end),t=>d3.utcFormat(len<4*864e5&&t.getUTCHours()?'%-I %p':'%b %-d')(t));
+  legend(el,[['Gauge readings',c[0]],['Estimate, no more rain','repeating-linear-gradient(90deg,var(--color-fg) 0 3px,transparent 3px 6px)'],...(wet?[['Estimate with forecast rain',WET]]:[]),['Likely range',`linear-gradient(90deg,${mix(c[0],12,'transparent')},${mix(c[0],60,'transparent')},${mix(c[0],12,'transparent')})`],...(old.length?[['Predicted 12 hours ago',`repeating-linear-gradient(90deg,${OLD} 0 6px,transparent 6px 9px)`]]:[])]);
+  const f=frame(el,d3.scaleUtc().domain([start,end]),ext,`${pond==='long'?'Long Pond':'Assawompset Pond'} hourly readings and five-day estimate. ${rising?`Predicted peak ${peak.v.toFixed(2)} feet on ${d3.utcFormat('%B %-d')(peak.t)}${lead?' with the forecast rain':''}`:o.rising||lead?'':'No further rise expected'}`,len<4*864e5?null:d3.utcDays(d3.utcDay.ceil(start),end),t=>d3.utcFormat(len<4*864e5&&t.getUTCHours()?'%-I %p':'%b %-d')(t),wx?430:360,wx?84:0);
   const [y0,y1]=f.y.domain(),marks=three.filter(m=>m[0]>=y0&&m[0]<=y1),halo=(t)=>t.style('paint-order','stroke').style('stroke','var(--color-panel)').style('stroke-width',4).style('stroke-linejoin','round'),names=[];
   flBtn.forEach(b=>{const n=b.dataset.flood,on=marks.some(m=>m[1]===n);b.setAttribute('aria-pressed',String(on));b.disabled=on&&!asked.has(n)});
   marks.forEach(([v,n])=>{const Y=f.y(v),free=v>d3.max(past,r=>r.v);f.plot.append('line').attr('x1',f.m.l).attr('x2',f.W-f.m.r).attr('y1',Y).attr('y2',Y).style('stroke','#CC4B40').style('stroke-width',1.5);
     names.push(()=>halo(f.svg.append('text').attr('x',free?f.m.l+4:f.W-f.m.r).attr('y',free&&Y>f.m.t+18?Y-6:Y+16).attr('text-anchor',free?'start':'end').text(`${n} flood, ${v.toFixed(1)} ft`)))});
   // darkest along the estimate, fading to the edge of the 8-in-10 range
-  FAN.forEach(w=>f.plot.append('path').attr('d',d3.area().x(r=>f.x(r.t)).y0(r=>f.y(r.v-(r.v-r.lo)*w)).y1(r=>f.y(r.v+(r.hi-r.v)*w))(q)).style('fill',c[0]).style('opacity',.085));
+  FAN.forEach(w=>f.plot.append('path').attr('d',d3.area().x(r=>f.x(r.t)).y0(r=>f.y(r.v-(r.v-r.lo)*w)).y1((r,i)=>f.y(top[i].v+(top[i].hi-top[i].v)*w))(q)).style('fill',c[0]).style('opacity',.085));
   f.plot.append('path').attr('d',d3.line().defined(r=>r.v!=null).x(r=>f.x(r.t)).y(r=>f.y(r.v))(past)).style('fill','none').style('stroke',c[0]).style('stroke-width',2.25);
   f.plot.append('path').attr('d',d3.line().x(r=>f.x(r.t)).y(r=>f.y(r.v))(q)).style('fill','none').style('stroke','var(--color-fg)').style('stroke-width',2.75).style('stroke-linecap','round').style('stroke-dasharray','0.1 6');
+  if(wet)f.plot.append('path').attr('d',d3.line().x(r=>f.x(r.t)).y(r=>f.y(r.v))(wet)).style('fill','none').style('stroke',WET).style('stroke-width',2.5).style('stroke-linejoin','round');
+  if(wx)rainStrip(f,wx,start,end,halo,WET);
   if(old.length)f.plot.append('path').attr('d',d3.line().x(r=>f.x(r.t)).y(r=>f.y(r.v))(old)).style('fill','none').style('stroke',OLD).style('stroke-width',2.25).style('stroke-dasharray','6 3');
   const z=past[past.length-1];f.plot.append('circle').attr('cx',f.x(z.t)).attr('cy',f.y(z.v)).attr('r',4).style('fill',c[0]);
-  if(rising){const X=f.x(peak.t),Y=f.y(peak.v);f.plot.append('circle').attr('cx',X).attr('cy',Y).attr('r',5).style('fill','var(--color-panel)').style('stroke','var(--color-fg)').style('stroke-width',2);
-    const at=Math.min(f.W-f.m.r-34,X),ty=Math.max(f.m.t+12,f.y(d3.max(q.filter(r=>Math.abs(f.x(r.t)-at)<40),r=>r.hi))-25);
+  if(rising){const X=f.x(peak.t),Y=f.y(peak.v);f.plot.append('circle').attr('cx',X).attr('cy',Y).attr('r',5).style('fill','var(--color-panel)').style('stroke',lead?WET:'var(--color-fg)').style('stroke-width',2);
+    const at=Math.min(f.W-f.m.r-34,X),ty=Math.max(f.m.t+12,f.y(d3.max(top.filter(r=>Math.abs(f.x(r.t)-at)<40).length?top.filter(r=>Math.abs(f.x(r.t)-at)<40):top,r=>r.hi))-25);
     halo(f.svg.append('text')).style('fill','var(--color-fg)').style('font-weight',600).attr('text-anchor','middle').attr('x',at).attr('y',ty).text(`${peak.v.toFixed(2)} ft`);
     halo(f.svg.append('text')).attr('text-anchor','middle').attr('x',at).attr('y',ty+16).text(d3.utcFormat('%a, %b %-d')(peak.t))}
   names.forEach(d=>d());
-  const was=new Map(old.map(r=>[+r.t,r])),pts=[...past.map(r=>({t:r.t,v:r.v})),...q.slice(1).map(r=>({...r,est:1}))].filter(r=>r.t>=start&&r.t<=end),bis=d3.bisector(r=>r.t).center,df=d3.utcFormat('%a, %b %-d, %-I %p');
-  FZ.f=f;FZ.tip=hover(el,f,t=>{const r=pts[bis(pts,t)];if(!r)return null;const w=r.est?null:was.get(+r.t);return{t:r.t,dots:[[r.v,r.est?'var(--color-fg)':c[0]],...(w?[[w.v,OLD]]:[])],lines:[df(r.t),r.est?`Estimate ${r.v.toFixed(2)} ft`:`Measured ${r.v.toFixed(2)} ft`,...(r.est?[`Likely ${r.lo.toFixed(2)} to ${r.hi.toFixed(2)} ft`]:[]),...(w?[[`Predicted 12 hours ago ${w.v.toFixed(2)} ft`,OLD],...(w.h?[`Difference ${off(r.v-w.v)} ft`]:[])]:[])]}},true)});
+  const was=new Map(old.map(r=>[+r.t,r])),pts=[...past.map(r=>({t:r.t,v:r.v})),...q.slice(1).map((r,i)=>({...r,est:1,w:wet&&wet[i+1]}))].filter(r=>r.t>=start&&r.t<=end),bis=d3.bisector(r=>r.t).center,df=d3.utcFormat('%a, %b %-d, %-I %p');
+  FZ.f=f;FZ.tip=hover(el,f,t=>{const r=pts[bis(pts,t)];if(!r)return null;const w=r.est?null:was.get(+r.t);return{t:r.t,dots:[[r.v,r.est?'var(--color-fg)':c[0]],...(r.w?[[r.w.v,WET]]:[]),...(w?[[w.v,OLD]]:[])],lines:[df(r.t),r.est?`${wet?'No more rain':'Estimate'} ${r.v.toFixed(2)} ft`:`Measured ${r.v.toFixed(2)} ft`,...(r.est?[`Likely ${r.lo.toFixed(2)} to ${r.hi.toFixed(2)} ft`]:[]),...(r.w?[[`With forecast rain ${r.w.v.toFixed(2)} ft`,WET],`Likely ${r.w.lo.toFixed(2)} to ${r.w.hi.toFixed(2)} ft`]:[]),...rainLine(wx,r.t),...(w?[[`Predicted 12 hours ago ${w.v.toFixed(2)} ft`,OLD],...(w.h?[`Difference ${off(r.v-w.v)} ft`]:[])]:[])]}},true)});
 // The "How it works" tab
-const PARTS=[['rain','Rain still on its way in','var(--w-rain)',1],['out','Outflow and seepage','var(--w-out)',-1],['evap','Evaporation','var(--w-evap)',-1]],NAME={long:'Long Pond',assawompset:'Assawompset Pond'};
+const PARTS=[['rain','Rain still on its way in','var(--w-rain)',1],['out','Outflow and seepage','var(--w-out)',-1],['evap','Evaporation','var(--w-evap)',-1]];
 const signed=(v)=>(Math.abs(v)<.005?'':v<0?'−':'+')+Math.abs(v).toFixed(2),ML=MODEL[0],MA=MODEL[1];
 put('half-l',()=>Math.round(ML.T*Math.LN2));put('half-a',()=>Math.round(MA.T*Math.LN2));
 put('dry-l',()=>(ML.ref-ML.k/ML.q).toFixed(1));put('dry-a',()=>(MA.ref-MA.k/MA.q).toFixed(1));
