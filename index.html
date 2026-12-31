@@ -675,7 +675,7 @@ dash.draw('forecast',el=>{el.replaceChildren();const o=outlook();if(!o||!el.clie
   // darkest along the estimate, fading to the edge of the 8-in-10 range
   FAN.forEach(w=>f.plot.append('path').attr('d',d3.area().x(r=>f.x(r.t)).y0(r=>f.y(r.v-(r.v-r.lo)*w)).y1((r,i)=>f.y(top[i].v+(top[i].hi-top[i].v)*w))(q)).style('fill',c[0]).style('opacity',.085));
   f.plot.append('path').attr('d',d3.line().defined(r=>r.v!=null).x(r=>f.x(r.t)).y(r=>f.y(r.v))(past)).style('fill','none').style('stroke',c[0]).style('stroke-width',2.25);
-  if(wet)f.plot.append('path').attr('d',d3.line().x(r=>f.x(r.t)).y(r=>f.y(r.v))(wet)).style('fill','none').style('stroke',WET).style('stroke-width',wx.any?2.75:6).style('stroke-dasharray','11 5').style('stroke-linejoin','round');
+  if(wet)f.plot.append('path').attr('d',d3.line().x(r=>f.x(r.t)).y(r=>f.y(r.v))(wet)).style('fill','none').style('stroke',WET).style('stroke-width',wx.any?1.75:4).style('stroke-dasharray','11 5').style('stroke-linejoin','round');
   if(wx)rainStrip(f,wx,start,end,halo,WET,q[0].t);
   f.plot.append('path').attr('d',d3.line().x(r=>f.x(r.t)).y(r=>f.y(r.v))(q)).style('fill','none').style('stroke','var(--color-fg)').style('stroke-width',2.75).style('stroke-linecap','round').style('stroke-dasharray','0.1 6');
   if(old.length)f.plot.append('path').attr('d',d3.line().x(r=>f.x(r.t)).y(r=>f.y(r.v))(old)).style('fill','none').style('stroke',OLD).style('stroke-width',2.25).style('stroke-dasharray','6 3');
